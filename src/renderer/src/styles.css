@@ -6125,7 +6125,7 @@ html.vibrant .app:not(.note-window):not(.distraction-free) .notepane {
 /* Nội dung: cột chữ vừa mắt ở chế độ Live và Read */
 .note-body.mode-live .cm-content,
 .note-body.mode-preview .markdown-body {
-  max-width: 760px;
+  max-width: var(--content-width, 960px);
   margin-left: auto;
   margin-right: auto;
 }

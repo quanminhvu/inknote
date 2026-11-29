@@ -37,7 +37,7 @@ interface PageInfo {
 
 const PAGES: PageInfo[] = [
   { id: 'appearance', label: 'Appearance', description: 'Theme, colours and your own styles.', icon: Palette, tint: '#e0567a', keywords: 'theme dark light colour color css styles font typeface family serif sans monospace' },
-  { id: 'editor', label: 'Editor', description: 'How notes look and behave while you write.', icon: SquarePen, tint: '#2f6fe4', keywords: 'line numbers wrap spelling width tabs format paste url tasks strike translate language google reminder notification time due vim keybindings modal breaks newline compact list thumbnails font size ruler column typewriter focus dim center ia writer code file path vscode cursor zed windsurf project folder' },
+  { id: 'editor', label: 'Editor', description: 'How notes look and behave while you write.', icon: SquarePen, tint: '#2f6fe4', keywords: 'line numbers wrap spelling width tabs format paste url tasks strike translate language google reminder notification time due vim keybindings modal breaks newline compact list thumbnails font size ruler column content width margin narrow wide full typewriter focus dim center ia writer code file path vscode cursor zed windsurf project folder' },
   { id: 'shortcuts', label: 'Shortcuts', description: 'Every keyboard shortcut, and global keys that work from any app.', icon: Keyboard, tint: '#64748b', keywords: 'quick note hotkey keyboard keys shortcut cheat sheet tray show hide' },
   { id: 'templates', label: 'Templates', description: 'Starting points for new notes.', icon: LayoutTemplate, tint: '#f08c1a', keywords: 'template daily date notebook' },
   { id: 'agents', label: 'AI Agents', description: 'Let Claude and other agents work with your notes.', icon: Bot, tint: '#8b5cf6', keywords: 'mcp claude cursor ai agent' },
@@ -612,6 +612,14 @@ function EditorSection(): React.JSX.Element {
         <Row label="Preview font size">
           <select className="settings-select" value={p.previewFontSize} onChange={(e) => p.set({ previewFontSize: Number(e.target.value) })}>
             {sizes}
+          </select>
+        </Row>
+        <Row label="Content width" detail="How wide the text is in Read and Live view">
+          <select className="settings-select" value={p.contentWidth} onChange={(e) => p.set({ contentWidth: Number(e.target.value) })}>
+            <option value={760}>Narrow</option>
+            <option value={960}>Medium</option>
+            <option value={1200}>Wide</option>
+            <option value={0}>Full width</option>
           </select>
         </Row>
         <Row label="Column ruler" detail="A thin line at this column in Write view, to keep lines short">

@@ -38,6 +38,8 @@ export interface EditorPrefs {
   /** Cỡ chữ editor / bản xem (px); 0 = mặc định của theme */
   editorFontSize: number
   previewFontSize: number
+  /** Độ rộng cột chữ ở chế độ Read và Live (px); 0 = hết khung */
+  contentWidth: number
   /** Vạch dọc ở cột này trong editor (chế độ Write); 0 = tắt */
   ruler: number
   /** Chế độ máy đánh chữ: dòng đang gõ luôn ở giữa màn hình */
@@ -74,6 +76,7 @@ const defaults: EditorPrefs = {
   thumbnails: true,
   editorFontSize: 0,
   previewFontSize: 0,
+  contentWidth: 960,
   ruler: 0,
   typewriter: false,
   dim: 'off',
@@ -93,6 +96,7 @@ function read(): EditorPrefs {
     const px = (v: unknown): number => (typeof v === 'number' && v >= 10 && v <= 32 ? Math.round(v) : 0)
     merged.editorFontSize = px(merged.editorFontSize)
     merged.previewFontSize = px(merged.previewFontSize)
+    merged.contentWidth = [0, 760, 960, 1200].includes(merged.contentWidth as number) ? merged.contentWidth : 960
     merged.ruler = [0, 72, 80, 100, 120].includes(merged.ruler as number) ? merged.ruler : 0
     if (!['off', 'paragraph', 'sentence'].includes(merged.dim)) merged.dim = 'off'
     if (typeof merged.uiFont !== 'string') merged.uiFont = ''
@@ -132,6 +136,7 @@ useEditorPrefs.subscribe((s) => {
     thumbnails: s.thumbnails,
     editorFontSize: s.editorFontSize,
     previewFontSize: s.previewFontSize,
+    contentWidth: s.contentWidth,
     ruler: s.ruler,
     typewriter: s.typewriter,
     dim: s.dim,

@@ -32,6 +32,9 @@ const syncSizes = (editor: number, preview: number): void => {
   root.style.setProperty('--preview-font-size', preview ? `${preview}px` : '')
 }
 syncSizes(useEditorPrefs.getState().editorFontSize, useEditorPrefs.getState().previewFontSize)
+// Độ rộng cột chữ ở Read / Live (0 = hết khung)
+const syncWidth = (w: number): void => void document.documentElement.style.setProperty('--content-width', w ? `${w}px` : 'none')
+syncWidth(useEditorPrefs.getState().contentWidth)
 // Font chữ toàn app (chỉ gắn lại khi đổi font)
 let fontKey = ''
 const syncFonts = (ui: string, editor: string): void => {
@@ -46,6 +49,7 @@ useEditorPrefs.subscribe((s) => {
   setLineBreaks(s.breaks)
   syncCompact(s.compactList)
   syncSizes(s.editorFontSize, s.previewFontSize)
+  syncWidth(s.contentWidth)
   syncFonts(s.uiFont, s.editorFont)
 })
 
