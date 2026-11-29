@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorView } from '@codemirror/view'
 import { X } from 'lucide-react'
-import { gotoHeading, headingsOf, plainHeading, toggleOutline } from '@/lib/outline'
+import { gotoHeading, headingsOf, plainHeading, toggleOutline, type Heading } from '@/lib/outline'
 import { cx } from '@/lib/util'
 import { useStore } from '@/lib/store'
 import { targets } from './Backlinks'
@@ -16,36 +16,8 @@ const READ_LINE = 32
 export function Outline({ body, scope, preferPreview, noteId, paused = false }: { body: string; scope: React.RefObject<HTMLElement | null>; preferPreview: boolean; noteId?: string; paused?: boolean }): React.JSX.Element {
   const headings = useMemo(() => headingsOf(body), [body])
   const minLevel = headings.reduce((m, h) => Math.min(m, h.level), 6)
-  const [active, setActive] = useState(-1)
+  const [active, setActive] = useActiveHeading(scope, headings, preferPreview, paused)
   const list = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const root = scope.current
-    // Đang ẩn: không theo dõi cuộn (cột được dựng sẵn để mở ra là trượt vào ngay)
-    if (!root || paused) return
-    let frame = 0
-    const measure = (): void => {
-      frame = 0
-      const line = readingLine(root, preferPreview)
-      let index = -1
-      for (let i = 0; i < headings.length && headings[i].line <= line; i++) index = i
-      setActive(index)
-    }
-    const schedule = (): void => {
-      if (!frame) frame = requestAnimationFrame(measure)
-    }
-    // Lần đo đầu chờ cột trượt vào xong, để không chen vào khung hình của hiệu ứng
-    const first = setTimeout(schedule, 260)
-    // Sự kiện cuộn không nổi bọt: bắt ở pha capture cho cả editor lẫn preview
-    root.addEventListener('scroll', schedule, true)
-    window.addEventListener('resize', schedule)
-    return () => {
-      root.removeEventListener('scroll', schedule, true)
-      window.removeEventListener('resize', schedule)
-      clearTimeout(first)
-      if (frame) cancelAnimationFrame(frame)
-    }
-  }, [scope, headings, preferPreview, paused])
 
   useEffect(() => {
     list.current?.querySelector('.outline-item.active')?.scrollIntoView({ block: 'nearest' })
@@ -79,6 +51,39 @@ export function Outline({ body, scope, preferPreview, noteId, paused = false }: 
       {noteId && <LinkedFrom noteId={noteId} />}
     </aside>
   )
+}
+
+/** Heading đang đọc (chỉ số trong `headings`), theo vị trí cuộn của editor hoặc preview */
+export function useActiveHeading(scope: React.RefObject<HTMLElement | null>, headings: Heading[], preferPreview: boolean, paused = false, delay = 260): [number, (i: number) => void] {
+  const [active, setActive] = useState(-1)
+  useEffect(() => {
+    const root = scope.current
+    // Đang ẩn: không theo dõi cuộn
+    if (!root || paused) return
+    let frame = 0
+    const measure = (): void => {
+      frame = 0
+      const line = readingLine(root, preferPreview)
+      let index = -1
+      for (let i = 0; i < headings.length && headings[i].line <= line; i++) index = i
+      setActive(index)
+    }
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+    // Lần đo đầu chờ cột trượt vào xong, để không chen vào khung hình của hiệu ứng
+    const first = setTimeout(schedule, delay)
+    // Sự kiện cuộn không nổi bọt: bắt ở pha capture cho cả editor lẫn preview
+    root.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule)
+    return () => {
+      root.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+      clearTimeout(first)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [scope, headings, preferPreview, paused, delay])
+  return [active, setActive]
 }
 
 /** Dòng nguồn đang ở đầu vùng đọc: theo preview nếu đang xem preview, không thì theo editor */
@@ -127,5 +132,41 @@ function LinkedFrom({ noteId }: { noteId: string }): React.JSX.Element | null {
         </button>
       ))}
     </section>
+  )
+}
+
+/**
+ * Thanh heading ở mép phải (khi cột "On this page" đang đóng): mỗi heading là một vạch ngắn,
+ * vạch dài/ngắn theo cấp, vạch đang đọc sáng lên. Rê chuột vào để xem tên, bấm để nhảy tới.
+ */
+export function HeadingRail({ body, scope, preferPreview }: { body: string; scope: React.RefObject<HTMLElement | null>; preferPreview: boolean }): React.JSX.Element | null {
+  const headings = useMemo(() => headingsOf(body), [body])
+  const minLevel = headings.reduce((m, h) => Math.min(m, h.level), 6)
+  const [active, setActive] = useActiveHeading(scope, headings, preferPreview, headings.length < 2, 0)
+  if (headings.length < 2) return null
+  const go = (i: number): void => {
+    setActive(i)
+    gotoHeading(headings[i].line, i, false)
+  }
+  return (
+    <nav className="heading-rail" aria-label="Headings">
+      <div className="heading-rail-marks">
+        {headings.map((h, i) => (
+          <span key={`${h.line}:${h.text}`} className={cx('heading-mark', i === active && 'active')} style={{ width: Math.max(6, 18 - (h.level - minLevel) * 4) }} />
+        ))}
+      </div>
+      <div className="heading-rail-pop">
+        {headings.map((h, i) => (
+          <button
+            key={`${h.line}:${h.text}`}
+            className={cx('outline-item', `level-${h.level}`, i === active && 'active')}
+            style={{ paddingLeft: 10 + (h.level - minLevel) * 12 }}
+            onClick={() => go(i)}
+          >
+            {plainHeading(h.text) || 'Untitled'}
+          </button>
+        ))}
+      </div>
+    </nav>
   )
 }

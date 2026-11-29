@@ -8,7 +8,7 @@ import { getActiveEditor } from '@/lib/editorCommands'
 import { syncScroll } from '@/lib/scrollSync'
 import { ArrowDownAZ, ArrowLeft, ArrowRight, Binary, Braces, CaseSensitive, Clock, Hash, Quote, Wand2, BookOpen, CalendarClock, Columns2, Dices, EllipsisVertical, Eye, Fingerprint, Images, KeyRound, KeySquare, Languages, LayoutTemplate, Link2, LockOpen, Maximize2, Minimize2, Pause, PenLine, Pencil, PictureInPicture2, Pin, Play, RotateCcw, ScanText, Search, SkipForward, Square, TableOfContents, TextCursorInput, Timer, Trash2 } from 'lucide-react'
 import { toggleOutline, useOutline } from '@/lib/outline'
-import { Outline } from './Outline'
+import { HeadingRail, Outline } from './Outline'
 import { NoteTabs } from './NoteTabs'
 import { useStore } from '@/lib/store'
 import { toggleTask } from '@/lib/markdown'
@@ -374,6 +374,7 @@ export function NotePane(): React.JSX.Element {
       <div className={cx('outline-dock', outlineOpen && 'open')} aria-hidden={!outlineOpen}>
         <Outline body={note.body} scope={mainRef} preferPreview={mode === 'preview'} noteId={note._id} paused={!outlineOpen} />
       </div>
+      {!outlineOpen && !kanban && <HeadingRail body={note.body} scope={mainRef} preferPreview={mode === 'preview'} />}
       </div>
       {!readOnly && !note.locked && <Backlinks key={note._id} noteId={note._id} />}
       </>

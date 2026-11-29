@@ -117,6 +117,14 @@ export function Preview({ source, onToggleTask, findable }: Props): React.JSX.El
     }
 
     if (target instanceof HTMLImageElement && target.src) {
+      // Ảnh đính kèm: mở trình xem file (tên, cỡ thật, ← → qua các ảnh khác trong ghi chú)
+      const hex = target.dataset.file
+      if (hex) {
+        const id = `file:${hex}`
+        const ids = [...new Set([...event.currentTarget.querySelectorAll<HTMLImageElement>('img[data-file]')].map((img) => `file:${img.dataset.file}`))]
+        window.dispatchEvent(new CustomEvent('inknote-view-file', { detail: { ids, start: ids.indexOf(id) } }))
+        return
+      }
       setViewer(`<img src="${target.src.replace(/"/g, '&quot;')}" alt="" />`)
       return
     }

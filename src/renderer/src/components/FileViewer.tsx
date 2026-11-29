@@ -26,7 +26,12 @@ export function viewFile(id: string | string[], start = 0): void {
   if (ids.length) useViewer.setState({ ids, index: Math.max(0, Math.min(start, ids.length - 1)) })
 }
 
-window.addEventListener('inknote-view-file', (e) => viewFile((e as CustomEvent<string>).detail))
+// Mở từ nơi khác qua sự kiện (tránh import vòng): detail là mã file, hoặc { ids, start }
+window.addEventListener('inknote-view-file', (e) => {
+  const d = (e as CustomEvent<string | { ids: string[]; start: number }>).detail
+  if (typeof d === 'string') viewFile(d)
+  else if (d && Array.isArray(d.ids)) viewFile(d.ids, d.start)
+})
 
 const TEXT_TYPES = /^(text\/|application\/(json|xml|javascript|x-sh|x-yaml|yaml|toml|sql|x-httpd-php))/
 const TEXT_EXT = /\.(md|markdown|txt|csv|tsv|json|ya?ml|toml|xml|html?|css|scss|js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|java|kt|swift|c|h|cpp|hpp|cs|php|sh|zsh|sql|ini|conf|log|env|gitignore)$/i
