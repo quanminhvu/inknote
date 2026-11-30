@@ -1,3 +1,4 @@
+import { startAddProperty } from './PropertiesPanel'
 import { addBookmark, isBookmarked, openRandomNote, toggleNoteBookmark } from '@/lib/bookmarks'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileText, Hash, Heading, LayoutTemplate, ListChecks, Notebook, Palette, Search, Square, TerminalSquare } from 'lucide-react'
@@ -173,6 +174,7 @@ function noteActionItems(id: string, withTargets = false): Item[] {
     run
   })
   const items: Item[] = [
+    ...(note.locked && !note.body ? [] : [cmd('add-property', 'Add Property', () => startAddProperty(id), undefined, 'properties front matter yaml field metadata attribute')]),
     cmd('bookmark', isBookmarked('note', id) ? 'Remove Note from Bookmarks' : 'Bookmark This Note', () => toggleNoteBookmark(id), undefined, 'favorite star save sidebar'),
     cmd('pin', note.pinned ? 'Unpin Note' : 'Pin Note to Top', () => s.updateNote(id, { pinned: !note.pinned }), undefined, 'favorite'),
     cmd('duplicate', 'Duplicate Note', () => s.duplicateNote(id), `${mod()}D`, 'copy'),

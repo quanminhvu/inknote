@@ -1,5 +1,7 @@
 import { syntaxTree } from '@codemirror/language'
-import type { Extension, Range } from '@codemirror/state'
+import { StateField } from '@codemirror/state'
+import type { EditorState, Extension, Range } from '@codemirror/state'
+import { frontMatterOf } from './properties'
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view'
 import type { DecorationSet, ViewUpdate } from '@codemirror/view'
 
@@ -202,4 +204,20 @@ const plugin = ViewPlugin.fromClass(
 )
 
 /** Bật chế độ Live cho editor (thêm class để CSS đổi font, cỡ chữ) */
-export const livePreview: Extension = [plugin, EditorView.editorAttributes.of({ class: 'cm-live' })]
+// Front matter (Properties) ẩn ở chế độ Live: đã có khung Properties phía trên để sửa.
+// Khi con trỏ đi vào khối (ví dụ bằng phím mũi tên) thì hiện lại để sửa trực tiếp.
+function hiddenFrontMatter(state: EditorState): DecorationSet {
+  const fm = frontMatterOf(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  if (!fm) return Decoration.none
+  const end = state.doc.line(Math.min(fm.lines, state.doc.lines)).to
+  const sel = state.selection.main
+  if (sel.from > 0 && sel.from <= end) return Decoration.none
+  return Decoration.set([Decoration.replace({ block: true }).range(0, end)])
+}
+const frontMatterField = StateField.define<DecorationSet>({
+  create: hiddenFrontMatter,
+  update: (deco, tr) => (tr.docChanged || tr.selection ? hiddenFrontMatter(tr.state) : deco),
+  provide: (f) => EditorView.decorations.from(f)
+})
+
+export const livePreview: Extension = [plugin, frontMatterField, EditorView.editorAttributes.of({ class: 'cm-live' })]

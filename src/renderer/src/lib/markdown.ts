@@ -1,3 +1,4 @@
+import { blankFrontMatter } from './properties'
 import MarkdownIt from 'markdown-it'
 import taskLists from 'markdown-it-task-lists'
 import footnote from 'markdown-it-footnote'
@@ -219,7 +220,8 @@ md.core.ruler.push('source_lines', (state) => {
 })
 
 export function renderMarkdown(source: string): string {
-  return DOMPurify.sanitize(md.render(source), { ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: ALLOWED_URI })
+  // Front matter (Properties) không hiện trong bản xem; thay bằng dòng trống để số dòng vẫn khớp
+  return DOMPurify.sanitize(md.render(blankFrontMatter(source)), { ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: ALLOWED_URI })
 }
 
 /** Markdown trong một dòng (không bọc <p>), dùng cho tiêu đề thẻ Kanban. */

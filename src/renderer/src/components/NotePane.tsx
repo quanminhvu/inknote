@@ -9,6 +9,7 @@ import { syncScroll } from '@/lib/scrollSync'
 import { ArrowDownAZ, ArrowLeft, ArrowRight, Binary, Braces, CaseSensitive, Clock, Hash, Quote, Wand2, BookOpen, CalendarClock, Columns2, Dices, EllipsisVertical, Eye, Fingerprint, Images, KeyRound, KeySquare, Languages, LayoutTemplate, Link2, LockOpen, Maximize2, Minimize2, Pause, PenLine, Pencil, PictureInPicture2, Pin, Play, RotateCcw, ScanText, Search, SkipForward, Square, TableOfContents, TextCursorInput, Timer, Trash2 } from 'lucide-react'
 import { toggleOutline, useOutline } from '@/lib/outline'
 import { HeadingRail, Outline } from './Outline'
+import { PropertiesPanel } from './PropertiesPanel'
 import { NoteTabs } from './NoteTabs'
 import { useStore } from '@/lib/store'
 import { toggleTask } from '@/lib/markdown'
@@ -326,6 +327,8 @@ export function NotePane(): React.JSX.Element {
       </div>
 
       </div>
+
+      {!sealed && !kanban && <PropertiesPanel noteId={note._id} body={note.body} readOnly={readOnly} />}
 
       {!readOnly && !sealed && !note.title && !note.body && (
         <div className="template-hint">
