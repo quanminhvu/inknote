@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeTheme, shell, systemPreferences } from 'electron'
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { writeFile } from 'node:fs/promises'
@@ -108,6 +108,17 @@ export function registerIpc(openNoteWindow: (noteId: string, quick?: { bookId?: 
     })
     if (!res.canceled && res.filePaths[0]) updateSettings({ backupDir: res.filePaths[0] })
     return view()
+  })
+
+  // Ghi âm: xin quyền micro của macOS (lần đầu hệ thống hỏi người dùng)
+  ipcMain.handle('media:askMic', async () => {
+    if (process.platform !== 'darwin') return true
+    // Kiểm thử với micro giả của Chromium: không hỏi quyền hệ thống
+    if (app.commandLine.hasSwitch('use-fake-device-for-media-stream')) return true
+    const status = systemPreferences.getMediaAccessStatus('microphone')
+    if (status === 'granted') return true
+    if (status === 'denied' || status === 'restricted') return false
+    return systemPreferences.askForMediaAccess('microphone')
   })
 
   // Đồng bộ ghi chú với một thư mục file .md

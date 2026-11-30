@@ -147,3 +147,29 @@ export async function attachFiles(files: File[]): Promise<string> {
   }
   return parts.join('\n')
 }
+
+// ── Trình phát âm thanh ngay trong bản xem: link tới file .webm / .m4a / .mp3 / .wav / .ogg ──
+const AUDIO_NAME = /\.(webm|m4a|mp3|wav|ogg|oga|aac|flac)\s*$/i
+const audioUrls = new Map<string, Promise<string | null>>()
+
+export function decorateAudioLinks(root: HTMLElement): void {
+  root.querySelectorAll<HTMLAnchorElement>('a[href^="inknote://file/"], a[href^="nibmark://file/"]').forEach((a) => {
+    if (!AUDIO_NAME.test(a.textContent ?? '') || a.nextElementSibling?.classList.contains('inline-audio')) return
+    const id = fileIdFromUrl(a.getAttribute('href') ?? '')
+    if (!id) return
+    const player = document.createElement('audio')
+    player.className = 'inline-audio'
+    player.controls = true
+    player.preload = 'metadata'
+    a.after(player)
+    let url = audioUrls.get(id)
+    if (!url) {
+      url = readFile(id).then((res) => (res ? URL.createObjectURL(res.blob) : null))
+      audioUrls.set(id, url)
+    }
+    void url.then((u) => {
+      if (u) player.src = u
+      else player.remove()
+    })
+  })
+}

@@ -112,7 +112,8 @@
       "identity": "-",
       "hardenedRuntime": false,
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Inknote reads your notes from Apple Notes only when you choose File → Import from Apple Notes."
+        "NSAppleEventsUsageDescription": "Inknote reads your notes from Apple Notes only when you choose File → Import from Apple Notes.",
+        "NSMicrophoneUsageDescription": "Inknote uses the microphone only while you record audio into a note."
       }
     },
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",

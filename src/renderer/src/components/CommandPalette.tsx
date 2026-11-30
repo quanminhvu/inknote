@@ -1,3 +1,4 @@
+import { isRecording, toggleRecording } from './AudioRecorder'
 import { deleteWorkspace, openWorkspace, saveWorkspace, useWorkspaces } from '@/lib/workspaces'
 import { setHotkeyRunner } from '@/lib/hotkeys'
 import { openAllProperties } from './AllProperties'
@@ -189,6 +190,7 @@ function noteActionItems(id: string, withTargets = false): Item[] {
     cmd('note-embed', 'Copy Embed of This Note', () => {
       void navigator.clipboard.writeText(`![${(note.title || 'Untitled').replace(/([[\]\\])/g, '\\$1')}](${noteLinkUrl(id)})`).then(() => s.showNotice('Embed copied. Paste it into another note to show this note there.'))
     }, undefined, 'transclude include'),
+    cmd('record', isRecording() ? 'Stop Recording' : 'Start Recording Audio', () => void toggleRecording(), undefined, 'audio microphone voice memo record meeting sound'),
     cmd('insert-tasks', 'Insert Task List (Query)', () => insertText('```tasks\nnot done\ndue before next week\nsort by due\n```\n', 'Task list'), undefined, 'tasks query todo due overdue gather collect plugin'),
     cmd('insert-base', 'Insert Base (Table of Notes)', () => {
       const book = s.books[note.bookId]?.name
@@ -524,7 +526,12 @@ function buildItems(mode: 'commands' | 'templates' | 'actions' | 'tasks', raw: s
       }))
     : []
 
-  if (prefix === '>') return { items: [...commandItems(), ...themeItems()], query }
+  // ⌘K có cả lệnh của ghi chú đang mở (như ⌘J), bỏ lệnh trùng tên
+  const allCommands = (): Item[] => {
+    const seen = new Set<string>()
+    return [...commandItems(), ...(current && !current.trashed ? noteActionItems(current._id) : [])].filter((i) => !seen.has(i.label) && seen.add(i.label))
+  }
+  if (prefix === '>') return { items: [...allCommands(), ...themeItems()], query }
   if (prefix === '@') return { items: books, query }
   if (prefix === '#') return { items: tags, query }
   if (prefix === ':') return { items: headings, query }
@@ -532,7 +539,7 @@ function buildItems(mode: 'commands' | 'templates' | 'actions' | 'tasks', raw: s
     // Chưa gõ gì: ghi chú gần đây trước, rồi tới các lệnh hay dùng
     return { items: [...notes.slice(0, 8), ...commandItems().slice(0, 6)], query }
   }
-  return { items: [...notes, ...commandItems(), ...books, ...tags, ...statuses, ...headings, ...themeItems()], query }
+  return { items: [...notes, ...allCommands(), ...books, ...tags, ...statuses, ...headings, ...themeItems()], query }
 }
 
 function Highlighted({ text, indices }: { text: string; indices: number[] }): React.JSX.Element {

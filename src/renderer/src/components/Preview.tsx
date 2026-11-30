@@ -6,7 +6,7 @@ import { runCodeBlock } from '@/lib/codeRun'
 import { X } from 'lucide-react'
 import { renderMermaidIn } from '@/lib/mermaid'
 import { fillGithubEmbeds, renderMarkdown } from '@/lib/markdown'
-import { fileIdFromUrl, openAttachment, resolveFileUrls, useFileTick } from '@/lib/attachments'
+import { decorateAudioLinks, fileIdFromUrl, openAttachment, resolveFileUrls, useFileTick } from '@/lib/attachments'
 import { followNoteLink } from '@/lib/noteLinks'
 import { previewLinkOut, previewLinkOver } from '@/lib/noteHover'
 import { decorateDueDates } from '@/lib/dueDates'
@@ -72,6 +72,7 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
     decorateFolding(root, folded.current)
     mountBases(root, baseRoots.current, selfId)
     fillEmbeds(root)
+    decorateAudioLinks(root)
   }, [html])
 
   // Ghi chú được nhúng thay đổi: điền lại phần nhúng

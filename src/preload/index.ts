@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('inknote', {
       return () => ipcRenderer.removeListener('mcp:call', listener)
     }
   },
+  askMic: (): Promise<boolean> => ipcRenderer.invoke('media:askMic'),
   mirror: {
     choose: () => ipcRenderer.invoke('mirror:choose'),
     off: () => ipcRenderer.invoke('mirror:off'),

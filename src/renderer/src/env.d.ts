@@ -76,6 +76,7 @@ interface InknoteBridge {
     /** Nhận yêu cầu của AI agent; trả về hàm hủy đăng ký */
     serve(handler: (op: string, tool: string, args: unknown, allowEdits: boolean, client: string) => Promise<unknown>): () => void
   }
+  askMic: () => Promise<boolean>
   mirror: {
     choose: () => Promise<InknoteSettings>
     off: () => Promise<InknoteSettings>
