@@ -9426,3 +9426,28 @@ button.prop-key:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--accent);
 }
+.all-props-filter {
+  flex: 1;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.all-props-filter:focus {
+  border-color: var(--accent);
+}
+.all-props-row {
+  gap: 8px;
+}
+.all-props-row > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.all-props-row .prop-name-input {
+  flex: 1;
+}

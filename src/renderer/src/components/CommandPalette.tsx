@@ -1,3 +1,4 @@
+import { openAllProperties } from './AllProperties'
 import { extractSelection, mergeNotes } from '@/lib/composer'
 import { NEW_CANVAS } from '@/lib/canvas'
 import { openWebViewer } from './SidePane'
@@ -284,6 +285,7 @@ function commandItems(): Item[] {
       ...(s.selectedNoteId ? [cmd('close-other-tabs', 'Close Other Tabs', () => closeOtherTabs(s.selectedNoteId!), undefined, 'tabs')] : [])
     ] : []),
     ...(noteWindowId ? [] : [cmd('graph', 'Open Graph View', () => openGraph(), `${mod()}${shift()}G`, 'links network map connections')]),
+    ...(noteWindowId ? [] : [cmd('all-properties', 'Show All Properties', () => openAllProperties(), undefined, 'properties fields metadata rename yaml front matter')]),
     ...(noteWindowId ? [] : [cmd('web-viewer', 'Open Web Page…', () => openWebViewer(''), undefined, 'browser web viewer url website internet side')]),
     ...(noteWindowId ? [] : [cmd('random-note', 'Open Random Note', () => openRandomNote(), undefined, 'surprise shuffle any rediscover')]),
     ...(!noteWindowId && s.query.trim() ? [cmd('bookmark-search', `Bookmark This Search: ${s.query.trim()}`, () => addBookmark('search', s.query.trim(), s.query.trim()), undefined, 'saved search favorite')] : []),
