@@ -1,3 +1,4 @@
+import { baseTemplate } from '@/lib/bases'
 import { startAddProperty } from './PropertiesPanel'
 import { addBookmark, isBookmarked, openRandomNote, toggleNoteBookmark } from '@/lib/bookmarks'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -175,6 +176,10 @@ function noteActionItems(id: string, withTargets = false): Item[] {
   })
   const items: Item[] = [
     ...(note.locked && !note.body ? [] : [cmd('add-property', 'Add Property', () => startAddProperty(id), undefined, 'properties front matter yaml field metadata attribute')]),
+    cmd('insert-base', 'Insert Base (Table of Notes)', () => {
+      const book = s.books[note.bookId]?.name
+      insertText(baseTemplate(book ? `book:"${book}"` : ''), 'Base')
+    }, undefined, 'database table cards properties query view dataview notion'),
     cmd('bookmark', isBookmarked('note', id) ? 'Remove Note from Bookmarks' : 'Bookmark This Note', () => toggleNoteBookmark(id), undefined, 'favorite star save sidebar'),
     cmd('pin', note.pinned ? 'Unpin Note' : 'Pin Note to Top', () => s.updateNote(id, { pinned: !note.pinned }), undefined, 'favorite'),
     cmd('duplicate', 'Duplicate Note', () => s.duplicateNote(id), `${mod()}D`, 'copy'),

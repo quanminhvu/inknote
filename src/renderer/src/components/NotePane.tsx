@@ -365,6 +365,7 @@ export function NotePane(): React.JSX.Element {
               ) : (
               <Preview
                 findable
+                selfId={note._id}
                 source={note.body}
                 onToggleTask={readOnly ? undefined : (index) => updateNote(note._id, { body: toggleTask(note.body, index) })}
               />

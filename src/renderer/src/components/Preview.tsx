@@ -12,6 +12,7 @@ import { previewLinkOut, previewLinkOver } from '@/lib/noteHover'
 import { decorateDueDates } from '@/lib/dueDates'
 import { decorateFilePaths, openCodePath } from '@/lib/filePaths'
 import { PreviewFind } from './PreviewFind'
+import { mountBases, unmountBases, type BaseRoots } from './baseMount'
 
 interface Props {
   source: string
@@ -19,9 +20,11 @@ interface Props {
   onToggleTask?: (index: number) => void
   /** Bật ⌘F để tìm trong preview (chỉ preview chính của ghi chú) */
   findable?: boolean
+  /** Ghi chú đang xem (để bảng base không liệt kê chính nó) */
+  selfId?: string
 }
 
-export function Preview({ source, onToggleTask, findable }: Props): React.JSX.Element {
+export function Preview({ source, onToggleTask, findable, selfId }: Props): React.JSX.Element {
   // Đổi tùy chọn xuống dòng thì dựng lại
   const breaks = useEditorPrefs((p) => p.breaks)
   const rendered = useMemo(() => renderMarkdown(source), [source, breaks])
@@ -32,6 +35,7 @@ export function Preview({ source, onToggleTask, findable }: Props): React.JSX.El
   const generation = useRef(0)
   // Mục đã gập ở bản xem (giữ qua các lần dựng lại khi đang sửa)
   const folded = useRef(new Set<string>())
+  const baseRoots = useRef<BaseRoots>(new Map())
   const [viewer, setViewer] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
 
@@ -62,7 +66,11 @@ export function Preview({ source, onToggleTask, findable }: Props): React.JSX.El
     decorateFilePaths(root)
     decorateToc(root)
     decorateFolding(root, folded.current)
+    mountBases(root, baseRoots.current, selfId)
   }, [html])
+
+  // Gỡ các bảng base khi bản xem đóng
+  useEffect(() => () => unmountBases(baseRoots.current), [])
 
   // Đổi theme: vẽ lại sơ đồ với màu mới
   useEffect(() => {
@@ -92,6 +100,8 @@ export function Preview({ source, onToggleTask, findable }: Props): React.JSX.El
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
     const target = event.target as HTMLElement
+    // Bảng base tự xử lý chuột của nó
+    if (target.closest('.base-view')) return
 
     const codePath = target.closest<HTMLElement>('.file-path')
     if (codePath?.dataset.path) {

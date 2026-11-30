@@ -8725,3 +8725,179 @@ button.prop-key:hover:not(:disabled) {
   font-size: 12px;
   color: var(--danger, #e5484d);
 }
+
+/* Bases: bảng / thẻ ghi chú trong khối ```base */
+.base-block {
+  margin: 1em 0;
+}
+.base-src {
+  display: none;
+}
+.base-view {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.base-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.base-count {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.markdown-body code.base-from {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.base-bar .segmented button {
+  width: 28px;
+  height: 24px;
+}
+.base-scroll {
+  overflow-x: auto;
+}
+.markdown-body table.base-table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+}
+.markdown-body .base-table th,
+.markdown-body .base-table td {
+  padding: 2px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  background: none;
+  white-space: nowrap;
+}
+.markdown-body .base-table th:last-child,
+.markdown-body .base-table td:last-child {
+  border-right: 0;
+}
+.markdown-body .base-table tr:last-child td {
+  border-bottom: 0;
+}
+.markdown-body .base-table th {
+  height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+  user-select: none;
+}
+.markdown-body .base-table th:hover,
+.markdown-body .base-table th.sorted {
+  color: var(--ink);
+}
+.base-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.markdown-body .base-table td {
+  height: 32px;
+  min-width: 110px;
+}
+.markdown-body .base-table td.base-title {
+  min-width: 180px;
+  max-width: 320px;
+}
+.base-note {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+}
+.base-note:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.base-muted {
+  color: var(--ink-3);
+}
+.base-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.base-status select {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.base-tags {
+  display: inline-flex;
+  gap: 4px;
+}
+.base-view .prop-input {
+  min-width: 90px;
+}
+.base-view .prop-list {
+  flex-wrap: nowrap;
+}
+.base-empty,
+.base-error {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--ink-3);
+}
+.base-error {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--danger, #e5484d);
+}
+.base-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 10px;
+}
+.base-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+}
+.base-card .base-note {
+  margin-bottom: 4px;
+}
+.base-card-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.base-card-key {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.base-card-val {
+  min-width: 0;
+  display: flex;
+}
