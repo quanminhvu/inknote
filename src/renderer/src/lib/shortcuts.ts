@@ -105,6 +105,10 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Weekly / monthly note', keys: '', mac: "⌘K → Open This Week's Note", other: "Ctrl+K → Open This Week's Note" },
       { label: 'Save and reopen a layout of notes', keys: '', mac: '⌘K → Save Workspace…', other: 'Ctrl+K → Save Workspace…' },
       { label: 'Edit a linked note without leaving this one', keys: '', mac: 'Hover the link → Edit', other: 'Hover the link → Edit' },
+      { label: 'Record audio into the note (macOS asks for the microphone the first time)', keys: '', mac: '⌘K → Start Recording Audio', other: 'Ctrl+K → Start Recording Audio' },
+      { label: 'New note titled with a timestamp (Zettelkasten)', keys: '', mac: '⌘K → New Unique Note', other: 'Ctrl+K → New Unique Note' },
+      { label: 'Graph: color groups, node size, labels and forces', keys: '', mac: 'Graph → settings button', other: 'Graph → settings button' },
+      { label: 'Choose what opens when Inknote starts', keys: '', mac: 'Preferences → Editor → On launch', other: 'Preferences → Editor → On launch' },
       { label: 'Open a random note', keys: '', mac: '⌘K → Open Random Note', other: 'Ctrl+K → Open Random Note' },
       { label: 'Teleprompter: start / speed / size / mirror', keys: '', mac: 'Space  ↑↓  +−  M', other: 'Space ↑↓ +− M' }
     ]
