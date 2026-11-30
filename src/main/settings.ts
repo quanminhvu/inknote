@@ -19,6 +19,8 @@ export interface Settings {
   mcpEnabled: boolean
   /** Agent được tạo, sửa, chuyển vào thùng rác; tắt = chỉ đọc */
   mcpAllowEdits: boolean
+  /** Thư mục đồng bộ ghi chú thành file .md; null = tắt (mặc định) */
+  mirrorDir: string | null
 }
 
 const defaults: Settings = {
@@ -29,7 +31,8 @@ const defaults: Settings = {
   toggleShortcut: '',
   trayEnabled: false,
   mcpEnabled: false,
-  mcpAllowEdits: true
+  mcpAllowEdits: true,
+  mirrorDir: null
 }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
@@ -48,7 +51,8 @@ export function getSettings(): Settings {
       toggleShortcut: typeof raw.toggleShortcut === 'string' ? raw.toggleShortcut : defaults.toggleShortcut,
       trayEnabled: typeof raw.trayEnabled === 'boolean' ? raw.trayEnabled : defaults.trayEnabled,
       mcpEnabled: typeof raw.mcpEnabled === 'boolean' ? raw.mcpEnabled : defaults.mcpEnabled,
-      mcpAllowEdits: typeof raw.mcpAllowEdits === 'boolean' ? raw.mcpAllowEdits : defaults.mcpAllowEdits
+      mcpAllowEdits: typeof raw.mcpAllowEdits === 'boolean' ? raw.mcpAllowEdits : defaults.mcpAllowEdits,
+      mirrorDir: typeof raw.mirrorDir === 'string' && isAbsolute(raw.mirrorDir) ? raw.mirrorDir : null
     }
   } catch {
     cache = { ...defaults }

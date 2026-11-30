@@ -1,4 +1,5 @@
 import { loadBookmarks } from '@/lib/bookmarks'
+import { startMirror } from '@/lib/mirror'
 import type { CSSProperties } from 'react'
 import { ResizeHandle, usePaneSize } from './components/ResizeHandle'
 import { useEffect, useRef, useState } from 'react'
@@ -106,6 +107,7 @@ export function App(): React.JSX.Element {
   useEffect(() => (noteWindowId ? undefined : startReminders()), [])
   useEffect(() => (noteWindowId ? undefined : startFocusClock()), [])
   useEffect(() => void loadBookmarks(), [])
+  useEffect(() => void (noteWindowId ? undefined : startMirror()), [])
   useEffect(() => (noteWindowId ? undefined : startScratchpadSweep()), [])
   useEffect(() => (noteWindowId ? undefined : startHabitReminders()), [])
   const searchRef = useRef<HTMLInputElement>(null)

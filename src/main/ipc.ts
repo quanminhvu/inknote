@@ -17,8 +17,10 @@ import type { AppleNotesDump } from './appleNotes'
 import { readFileSync, statSync } from 'node:fs'
 import { getMainWindow } from './windows'
 import { openCode, pickProjectFolder } from './codeOpen'
+import { adoptMirrorFile, syncMirror, type DesiredNote } from './mirror'
 
 export interface SettingsView {
+  mirrorDir: string | null
   backupEnabled: boolean
   backupDir: string
   isDefaultDir: boolean
@@ -32,7 +34,7 @@ export interface SettingsView {
 
 function view(): SettingsView {
   const s = getSettings()
-  return { backupEnabled: s.backupEnabled, backupDir: backupDir(), isDefaultDir: s.backupDir === null, lastBackupAt: s.lastBackupAt, trayEnabled: s.trayEnabled, traySupported: process.platform !== 'darwin', mcpEnabled: s.mcpEnabled, mcpAllowEdits: s.mcpAllowEdits, mcpCommand: mcpCommand() }
+  return { backupEnabled: s.backupEnabled, backupDir: backupDir(), isDefaultDir: s.backupDir === null, lastBackupAt: s.lastBackupAt, trayEnabled: s.trayEnabled, traySupported: process.platform !== 'darwin', mcpEnabled: s.mcpEnabled, mcpAllowEdits: s.mcpAllowEdits, mcpCommand: mcpCommand(), mirrorDir: s.mirrorDir }
 }
 
 const today = (): string => {
@@ -106,6 +108,43 @@ export function registerIpc(openNoteWindow: (noteId: string, quick?: { bookId?: 
     })
     if (!res.canceled && res.filePaths[0]) updateSettings({ backupDir: res.filePaths[0] })
     return view()
+  })
+
+  // Đồng bộ ghi chú với một thư mục file .md
+  ipcMain.handle('mirror:choose', async (event) => {
+    const res = await dialog.showOpenDialog(win(event)!, {
+      title: 'Choose a Folder for Your Notes',
+      message: 'Each note is saved as a Markdown file in this folder, in subfolders by notebook. Edits made to the files outside Inknote come back into Inknote.',
+      buttonLabel: 'Sync Notes Here',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (!res.canceled && res.filePaths[0]) updateSettings({ mirrorDir: res.filePaths[0] })
+    return view()
+  })
+  ipcMain.handle('mirror:off', () => {
+    updateSettings({ mirrorDir: null })
+    return view()
+  })
+  ipcMain.handle('mirror:open', () => {
+    const dir = getSettings().mirrorDir
+    if (dir) void shell.openPath(dir)
+  })
+  ipcMain.handle('mirror:sync', (_e, desired: unknown) => {
+    const dir = getSettings().mirrorDir
+    if (!dir) return { error: 'off' }
+    const list: DesiredNote[] = (Array.isArray(desired) ? desired : []).filter(
+      (d): d is DesiredNote =>
+        !!d && typeof d === 'object' && typeof (d as DesiredNote).id === 'string' && typeof (d as DesiredNote).rel === 'string' && /\.md$/.test((d as DesiredNote).rel) && typeof (d as DesiredNote).content === 'string' && typeof (d as DesiredNote).updatedAt === 'number'
+    )
+    try {
+      return { events: syncMirror(dir, list) }
+    } catch (err) {
+      return { error: (err as Error).message }
+    }
+  })
+  ipcMain.handle('mirror:adopt', (_e, id: unknown, rel: unknown, content: unknown, noteAt: unknown) => {
+    const dir = getSettings().mirrorDir
+    if (dir && typeof id === 'string' && typeof rel === 'string' && typeof content === 'string' && typeof noteAt === 'number') adoptMirrorFile(dir, id, rel, content, noteAt)
   })
 
   ipcMain.handle('settings:resetBackupDir', () => {

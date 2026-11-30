@@ -38,6 +38,7 @@ interface InknoteSettings {
   mcpEnabled: boolean
   mcpAllowEdits: boolean
   mcpCommand: { command: string; args: string[]; env: Record<string, string> }
+  mirrorDir: string | null
 }
 
 interface InknoteImportScan {
@@ -74,6 +75,13 @@ interface InknoteBridge {
   mcp: {
     /** Nhận yêu cầu của AI agent; trả về hàm hủy đăng ký */
     serve(handler: (op: string, tool: string, args: unknown, allowEdits: boolean, client: string) => Promise<unknown>): () => void
+  }
+  mirror: {
+    choose: () => Promise<InknoteSettings>
+    off: () => Promise<InknoteSettings>
+    open: () => Promise<void>
+    sync: (desired: { id: string; rel: string; content: string; updatedAt: number }[]) => Promise<{ events: MirrorEvent[] } | { error: string }>
+    adopt: (id: string, rel: string, content: string, noteAt: number) => Promise<void>
   }
   backup: {
     write(upserts: unknown[], deletes: string[]): Promise<{ ok: boolean; written: number; error?: string }>
@@ -175,3 +183,5 @@ declare module 'turndown-plugin-gfm' {
   export const strikethrough: TurndownService.Plugin
   export const taskListItems: TurndownService.Plugin
 }
+
+type MirrorEvent = { kind: 'changed'; id: string; content: string } | { kind: 'deleted'; id: string } | { kind: 'created'; rel: string; content: string }

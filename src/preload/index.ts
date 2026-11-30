@@ -26,6 +26,13 @@ contextBridge.exposeInMainWorld('inknote', {
       return () => ipcRenderer.removeListener('mcp:call', listener)
     }
   },
+  mirror: {
+    choose: () => ipcRenderer.invoke('mirror:choose'),
+    off: () => ipcRenderer.invoke('mirror:off'),
+    open: () => ipcRenderer.invoke('mirror:open'),
+    sync: (desired: unknown[]) => ipcRenderer.invoke('mirror:sync', desired),
+    adopt: (id: string, rel: string, content: string, noteAt: number) => ipcRenderer.invoke('mirror:adopt', id, rel, content, noteAt)
+  },
   backup: {
     write: (upserts: unknown[], deletes: string[]) => ipcRenderer.invoke('backup:write', upserts, deletes),
     open: () => ipcRenderer.invoke('backup:open'),

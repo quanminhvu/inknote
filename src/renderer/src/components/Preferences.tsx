@@ -41,7 +41,7 @@ const PAGES: PageInfo[] = [
   { id: 'shortcuts', label: 'Shortcuts', description: 'Every keyboard shortcut, and global keys that work from any app.', icon: Keyboard, tint: '#64748b', keywords: 'quick note hotkey keyboard keys shortcut cheat sheet tray show hide' },
   { id: 'templates', label: 'Templates', description: 'Starting points for new notes.', icon: LayoutTemplate, tint: '#f08c1a', keywords: 'template daily date notebook' },
   { id: 'agents', label: 'AI Agents', description: 'Let Claude and other agents work with your notes.', icon: Bot, tint: '#8b5cf6', keywords: 'mcp claude cursor ai agent' },
-  { id: 'data', label: 'Backup & Data', description: 'Backups, restore, import and export.', icon: HardDrive, tint: '#16a34a', keywords: 'backup restore import export folder icloud data', desktopOnly: true },
+  { id: 'data', label: 'Backup & Data', description: 'Backups, restore, import and export.', icon: HardDrive, tint: '#16a34a', keywords: 'backup restore import export folder icloud data sync mirror markdown files git obsidian vault', desktopOnly: true },
   { id: 'about', label: 'About', description: 'Version, data location and credits.', icon: Info, tint: '#6b7280', keywords: 'about version licence license github release' }
 ]
 const PAGE_KEY = 'nibmark:prefs-page'
@@ -330,6 +330,48 @@ function DataSection(): React.JSX.Element | null {
           <button className="btn primary" disabled={!settings?.backupEnabled} onClick={() => void backupNow()}>
             Back Up Now
           </button>
+        </Row>
+      </Group>
+
+      <Group title="Sync to a folder">
+        <Row
+          label="Notes as Markdown files"
+          detail={
+            settings?.mirrorDir ? (
+              <code className="settings-path" title={settings.mirrorDir}>{settings.mirrorDir}</code>
+            ) : (
+              'Keep every note as a .md file in a folder, in subfolders by notebook, so you can use Git, iCloud Drive, Obsidian or VS Code on them. Edits to the files come back into Inknote. Locked notes are never written out.'
+            )
+          }
+          stack
+        >
+          <button
+            className="btn"
+            onClick={async () => {
+              const next = await bridge.mirror.choose()
+              setSettings(next)
+              window.dispatchEvent(new CustomEvent('inknote-mirror-changed', { detail: next.mirrorDir }))
+            }}
+          >
+            {settings?.mirrorDir ? 'Change…' : 'Choose Folder…'}
+          </button>
+          {settings?.mirrorDir && (
+            <>
+              <button className="btn" onClick={() => void bridge.mirror.open()}>
+                Show in Finder
+              </button>
+              <button
+                className="btn"
+                onClick={async () => {
+                  const next = await bridge.mirror.off()
+                  setSettings(next)
+                  window.dispatchEvent(new CustomEvent('inknote-mirror-changed', { detail: null }))
+                }}
+              >
+                Stop Syncing
+              </button>
+            </>
+          )}
         </Row>
       </Group>
 
