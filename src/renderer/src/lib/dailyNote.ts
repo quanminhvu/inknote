@@ -59,3 +59,28 @@ export function openTodayNote(now = new Date()): string {
   applyTemplate(dailyTemplate())
   return useStore.getState().selectedNoteId ?? ''
 }
+
+// ── Ghi chú tuần / tháng ──
+type Period = 'week' | 'month'
+
+/** Template cho ghi chú tuần / tháng: template tự tạo có chữ "weekly" / "monthly", không thì template có sẵn */
+function periodTemplate(kind: Period): TemplateLike {
+  const word = kind === 'week' ? /\bweekly\b/i : /\bmonthly\b/i
+  const own = allTemplates().find((t) => !t.builtin && word.test(t.name))
+  return own ?? BUILTIN_TEMPLATES.find((t) => t.id === (kind === 'week' ? 'builtin:weekly' : 'builtin:monthly'))!
+}
+
+/** Mở ghi chú của tuần / tháng này; chưa có thì tạo (nhận ra theo tiêu đề, ví dụ "2026-W49") */
+export function openPeriodicNote(kind: Period, now = new Date()): string {
+  const template = periodTemplate(kind)
+  const title = fillPlaceholders(template.title, now).trim()
+  const existing = Object.values(useStore.getState().notes)
+    .filter((n) => !n.trashed && n.title.trim() === title)
+    .sort((a, b) => a.createdAt - b.createdAt)[0]
+  if (existing) {
+    useStore.getState().openNote(existing._id)
+    return existing._id
+  }
+  applyTemplate(template)
+  return useStore.getState().selectedNoteId ?? ''
+}

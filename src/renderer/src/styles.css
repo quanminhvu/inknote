@@ -9451,3 +9451,20 @@ button.prop-key:hover:not(:disabled) {
 .all-props-row .prop-name-input {
   flex: 1;
 }
+.template-q-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 18px 8px;
+}
+.template-q {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.template-q-input {
+  border-color: var(--line);
+  background: var(--surface);
+}

@@ -51,7 +51,7 @@ import { openHistory } from './HistoryPanel'
 import { openActivity } from './ActivityPanel'
 import { copyId, copyNoteLink } from '@/lib/clipboard'
 import { gotoHeading, headingsOf, toggleOutline } from '@/lib/outline'
-import { openTodayNote } from '@/lib/dailyNote'
+import { openPeriodicNote, openTodayNote } from '@/lib/dailyNote'
 import { presentNote } from '@/lib/slides'
 import { formatAtCursor, formatNote } from '@/lib/formatNote'
 import { openGraph } from '@/lib/graph'
@@ -278,6 +278,8 @@ function commandItems(): Item[] {
       useStore.getState().updateNote(id, { title: 'Untitled Canvas', body: NEW_CANVAS })
     }, undefined, 'whiteboard board diagram mind map cards infinite obsidian'),
     ...(noteWindowId ? [] : [cmd('today', "Open Today's Note", () => openTodayNote(), `${mod()}${shift()}T`, 'daily journal log date')]),
+    ...(noteWindowId ? [] : [cmd('this-week', "Open This Week's Note", () => openPeriodicNote('week'), undefined, 'weekly review periodic journal')]),
+    ...(noteWindowId ? [] : [cmd('this-month', "Open This Month's Note", () => openPeriodicNote('month'), undefined, 'monthly review periodic journal')]),
     ...(tabsEnabled() ? [
       cmd('reopen-tab', 'Reopen Closed Tab', () => {
         if (!reopenClosedTab()) s.showNotice('No closed tabs to reopen.')
