@@ -2,6 +2,7 @@ import yaml from 'js-yaml'
 import type { Book, Note, Tag } from './types'
 import { matchesQuery, parseQuery } from './search'
 import { propText, readProps, type PropValue, type Props } from './properties'
+import { evalFormula, parseFormula, type FValue } from './formula'
 
 // Bases: xem một nhóm ghi chú như cơ sở dữ liệu (bảng / thẻ), mỗi cột là một thuộc tính.
 // Viết trong ghi chú bằng khối:
@@ -13,6 +14,9 @@ import { propText, readProps, type PropValue, type Props } from './properties'
 //   columns: [status, due, client, priority]
 //   sort: due                              # thêm dấu - ở đầu để xếp giảm dần
 //   limit: 100
+//   formulas:                              # cột công thức (lib/formula.ts), dùng tên trong columns
+//     late: due < today() && !done
+//     cost: hours * rate
 //   ```
 
 export interface BaseSpec {
@@ -21,6 +25,8 @@ export interface BaseSpec {
   columns: string[] | null
   sort: { key: string; desc: boolean } | null
   limit: number
+  /** Cột công thức: tên → biểu thức (lib/formula.ts) */
+  formulas: Record<string, string>
 }
 
 /** Cột có sẵn (không phải thuộc tính trong front matter) */
@@ -53,7 +59,11 @@ export function parseBase(src: string): BaseSpec | string {
     view: d.view === 'cards' ? 'cards' : 'table',
     columns: cols && cols.length ? cols : null,
     sort: sortRaw ? { key: sortRaw.replace(/^-/, ''), desc: sortRaw.startsWith('-') } : null,
-    limit: typeof d.limit === 'number' && d.limit > 0 ? Math.min(1000, Math.floor(d.limit)) : 200
+    limit: typeof d.limit === 'number' && d.limit > 0 ? Math.min(1000, Math.floor(d.limit)) : 200,
+    formulas:
+      d.formulas && typeof d.formulas === 'object' && !Array.isArray(d.formulas)
+        ? Object.fromEntries(Object.entries(d.formulas as Record<string, unknown>).filter(([, v]) => typeof v === 'string' || typeof v === 'number').map(([k, v]) => [k, String(v)]))
+        : {}
   }
 }
 
@@ -154,11 +164,13 @@ export function sortValue(row: BaseRow, key: string, books: Record<string, Book>
   }
 }
 
-export function sortRows(rows: BaseRow[], sort: { key: string; desc: boolean } | null, books: Record<string, Book>, statusLabel: (id: string) => string): BaseRow[] {
+export function sortRows(rows: BaseRow[], sort: { key: string; desc: boolean } | null, books: Record<string, Book>, statusLabel: (id: string) => string, formula?: (row: BaseRow, key: string) => string | number | undefined): BaseRow[] {
   if (!sort) return [...rows].sort((a, b) => b.note.updatedAt - a.note.updatedAt)
+  // Cột công thức: `formula` trả về giá trị để sắp xếp; undefined = không phải cột công thức
+  const value = (r: BaseRow): string | number => formula?.(r, sort.key) ?? sortValue(r, sort.key, books, statusLabel)
   return [...rows].sort((a, b) => {
-    const x = sortValue(a, sort.key, books, statusLabel)
-    const y = sortValue(b, sort.key, books, statusLabel)
+    const x = value(a)
+    const y = value(b)
     // Ô trống luôn nằm cuối
     if (x === '' && y !== '') return 1
     if (y === '' && x !== '') return -1
@@ -180,4 +192,65 @@ export function taskCount(body: string): { done: number; total: number } {
 /** Khối base mẫu để chèn */
 export function baseTemplate(from: string): string {
   return '```base\nfrom: ' + from + '\nview: table\n# columns: [status, due, client]\n# sort: -updated\n```\n'
+}
+
+// ── Cột công thức ──
+
+type Parsed = ReturnType<typeof parseFormula>
+const parsedCache = new Map<string, Parsed | Error>()
+export function compileFormula(src: string): Parsed | Error {
+  let p = parsedCache.get(src)
+  if (!p) {
+    try {
+      p = parseFormula(src)
+    } catch (err) {
+      p = err as Error
+    }
+    if (parsedCache.size > 500) parsedCache.clear()
+    parsedCache.set(src, p)
+  }
+  return p
+}
+
+const dayOf = (t: number): string => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Giá trị của một tên trong công thức: cột có sẵn, hoặc thuộc tính của ghi chú */
+export function formulaGetter(row: BaseRow, books: Record<string, Book>, tags: Record<string, Tag>, statusLabel: (id: string) => string): (name: string) => FValue {
+  return (name) => {
+    switch (name) {
+      case 'title':
+        return row.note.title || 'Untitled'
+      case 'notebook':
+        return books[row.note.bookId]?.name ?? ''
+      case 'status':
+        return statusLabel(row.note.status)
+      case 'tags':
+        return row.note.tags.map((id) => tags[id]?.name).filter((x): x is string => !!x)
+      case 'updated':
+        return dayOf(row.note.updatedAt)
+      case 'created':
+        return dayOf(row.note.createdAt)
+      case 'tasksDone':
+        return taskCount(row.note.body).done
+      case 'tasksTotal':
+        return taskCount(row.note.body).total
+    }
+    if (name in row.props) return row.props[name] ?? null
+    const key = Object.keys(row.props).find((k) => k.toLowerCase() === name.toLowerCase())
+    return key ? (row.props[key] ?? null) : null
+  }
+}
+
+/** Tính công thức cho một dòng; lỗi thì trả về Error */
+export function runFormula(src: string, row: BaseRow, books: Record<string, Book>, tags: Record<string, Tag>, statusLabel: (id: string) => string): FValue | Error {
+  const f = compileFormula(src)
+  if (f instanceof Error) return f
+  try {
+    return evalFormula(f, formulaGetter(row, books, tags, statusLabel))
+  } catch (err) {
+    return err as Error
+  }
 }

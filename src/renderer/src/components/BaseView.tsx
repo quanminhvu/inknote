@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, LayoutGrid, Table2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, LayoutGrid, Sigma, Table2 } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { getStatuses } from '@/lib/statuses'
-import { autoColumns, baseRows, isBuiltin, parseBase, sortRows, taskCount, type BaseRow } from '@/lib/bases'
+import { autoColumns, baseRows, isBuiltin, parseBase, runFormula, sortRows, taskCount, type BaseRow } from '@/lib/bases'
+import { formulaText } from '@/lib/formula'
 import { setProp, typeOf, type PropType, type PropValue } from '@/lib/properties'
 import { cx, relativeTime } from '@/lib/util'
 import { StatusIcon } from './StatusIcon'
@@ -28,9 +29,16 @@ export function BaseView({ source, selfId }: { source: string; selfId?: string }
   if (typeof spec === 'string') return <div className="base-error">{spec}</div>
 
   const all = baseRows(spec, notes, books, tags, selfId)
-  const columns = (spec.columns ?? autoColumns(all)).filter((c) => c !== 'title')
+  const formulaNames = Object.keys(spec.formulas)
+  const columns = (spec.columns ?? [...autoColumns(all), ...formulaNames]).filter((c) => c !== 'title')
   const activeSort = sort ?? spec.sort
-  const rows = sortRows(all, activeSort, books, statusLabel).slice(0, spec.limit)
+  const formulaSort = (r: BaseRow, key: string): string | number | undefined => {
+    if (!(key in spec.formulas)) return undefined
+    const v = runFormula(spec.formulas[key], r, books, tags, statusLabel)
+    if (v instanceof Error || v === null) return ''
+    return typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : formulaText(v).toLowerCase()
+  }
+  const rows = sortRows(all, activeSort, books, statusLabel, formulaSort).slice(0, spec.limit)
   const mode = view ?? spec.view
   // Kiểu của mỗi cột thuộc tính: theo giá trị đầu tiên có dữ liệu
   const colType = (key: string): PropType => {
@@ -76,7 +84,7 @@ export function BaseView({ source, selfId }: { source: string; selfId?: string }
                 {['title', ...columns].map((c) => (
                   <th key={c} onClick={() => clickHead(c)} className={cx(activeSort?.key === c && 'sorted')}>
                     <span className="base-th">
-                      {!isBuiltin(c) && (() => { const I = TYPE_ICONS[types[c]]; return <I size={12} /> })()}
+                      {c in spec.formulas ? <Sigma size={12} /> : !isBuiltin(c) && (() => { const I = TYPE_ICONS[types[c]]; return <I size={12} /> })()}
                       {LABELS[c] ?? c}
                       {activeSort?.key === c && (activeSort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
                     </span>
@@ -92,7 +100,7 @@ export function BaseView({ source, selfId }: { source: string; selfId?: string }
                   </td>
                   {columns.map((c) => (
                     <td key={c}>
-                      <Cell row={r} col={c} type={types[c]} statusList={statusList} />
+                      <Cell row={r} col={c} type={types[c]} statusList={statusList} formula={spec.formulas[c]} statusLabel={statusLabel} />
                     </td>
                   ))}
                 </tr>
@@ -109,7 +117,7 @@ export function BaseView({ source, selfId }: { source: string; selfId?: string }
                 <div key={c} className="base-card-row">
                   <span className="base-card-key">{LABELS[c] ?? c}</span>
                   <span className="base-card-val">
-                    <Cell row={r} col={c} type={types[c]} statusList={statusList} />
+                    <Cell row={r} col={c} type={types[c]} statusList={statusList} formula={spec.formulas[c]} statusLabel={statusLabel} />
                   </span>
                 </div>
               ))}
@@ -129,9 +137,14 @@ function NoteLink({ row }: { row: BaseRow }): React.JSX.Element {
   )
 }
 
-function Cell({ row, col, type, statusList }: { row: BaseRow; col: string; type: PropType; statusList: ReturnType<typeof getStatuses> }): React.JSX.Element | null {
+function Cell({ row, col, type, statusList, formula, statusLabel }: { row: BaseRow; col: string; type: PropType; statusList: ReturnType<typeof getStatuses>; formula?: string; statusLabel: (id: string) => string }): React.JSX.Element | null {
   const s = useStore.getState()
   const note = row.note
+  if (formula !== undefined) {
+    const v = runFormula(formula, row, s.books, s.tags, statusLabel)
+    if (v instanceof Error) return <span className="base-formula-error" title={v.message}>⚠︎ {v.message}</span>
+    return <span className={cx('base-formula', typeof v === 'number' && 'num')}>{formulaText(v)}</span>
+  }
   switch (col) {
     case 'notebook':
       return <span className="base-muted">{s.books[note.bookId]?.name ?? ''}</span>

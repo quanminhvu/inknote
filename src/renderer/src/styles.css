@@ -9372,3 +9372,15 @@ button.prop-key:hover:not(:disabled) {
 .note-main > .canvas {
   height: 100%;
 }
+.base-formula {
+  padding: 0 6px;
+  color: var(--ink);
+}
+.base-formula.num {
+  font-variant-numeric: tabular-nums;
+}
+.base-formula-error {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--danger, #e5484d);
+}
