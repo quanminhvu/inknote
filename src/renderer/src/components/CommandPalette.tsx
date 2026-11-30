@@ -1,3 +1,4 @@
+import { setHotkeyRunner } from '@/lib/hotkeys'
 import { openAllProperties } from './AllProperties'
 import { extractSelection, mergeNotes } from '@/lib/composer'
 import { NEW_CANVAS } from '@/lib/canvas'
@@ -388,6 +389,22 @@ function commandItems(): Item[] {
   }
   return items
 }
+
+/** Mọi lệnh chạy được lúc này (lệnh chung + lệnh cho ghi chú đang mở), không trùng id */
+export function listCommands(): { id: string; label: string; shortcut?: string; run: () => void }[] {
+  const s = useStore.getState()
+  const all = [...commandItems(), ...(s.selectedNoteId ? noteActionItems(s.selectedNoteId) : [])]
+  const seen = new Set<string>()
+  return all.filter((i) => !seen.has(i.id) && seen.add(i.id)).map((i) => ({ id: i.id, label: i.label, shortcut: i.shortcut, run: i.run }))
+}
+
+// Phím tắt tự đặt: chạy lệnh theo id
+setHotkeyRunner((id) => {
+  const cmd = listCommands().find((c) => c.id === id)
+  if (!cmd) return false
+  cmd.run()
+  return true
+})
 
 function themeItems(): Item[] {
   const { userThemes, setChoice, preview } = useTheme.getState()

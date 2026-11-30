@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { assignable, comboLabel, comboOf, setHotkey, setHotkeyRecording, useHotkeys } from '@/lib/hotkeys'
+import { listCommands } from './CommandPalette'
+import { useEffect, useMemo, useState } from 'react'
 import { Bot, HardDrive, Info, Keyboard, LayoutTemplate, Palette, Search, SquarePen, X } from 'lucide-react'
 import brandIcon from '../../../../assets/icon/inknote-icon.svg'
 import { backupNow, exportNotes, restoreFromBackup } from '@/lib/actions'
@@ -180,6 +182,7 @@ export function Preferences(): React.JSX.Element | null {
               {current.id === 'editor' && <EditorSection />}
               {current.id === 'shortcuts' && (
                 <>
+                  <HotkeySettings />
                   <KeyboardGuide />
                   <QuickNote />
                 </>
@@ -966,3 +969,72 @@ function AgentsSection(): React.JSX.Element | null {
 }
 
 const isMacFormat = (): string => (window.inknote?.platform === 'darwin' ? '⌥⇧F formats any time' : 'Alt+Shift+F formats any time')
+
+/** Phím tắt tự đặt cho các lệnh trong ⌘K */
+function HotkeySettings(): React.JSX.Element {
+  const map = useHotkeys((s) => s.map)
+  const [q, setQ] = useState('')
+  const [recording, setRecording] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+  const commands = useMemo(() => listCommands().sort((a, b) => a.label.localeCompare(b.label)), [])
+  const label = (id: string): string => commands.find((c) => c.id === id)?.label ?? id
+  const custom = Object.keys(map)
+  const query = q.trim().toLowerCase()
+  const shown = commands.filter((c) => (query ? c.label.toLowerCase().includes(query) : custom.includes(c.id))).slice(0, 60)
+  const stop = (): void => {
+    setRecording(null)
+    setHotkeyRecording(false)
+  }
+  return (
+    <Group title="Your hotkeys">
+      <p className="settings-hint">Give any command in ⌘K its own keys. Your keys win over the built-in ones. Search below to find a command.</p>
+      <input className="all-props-filter hotkey-search" placeholder="Search commands…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {note && <p className="settings-hint hotkey-note">{note}</p>}
+      <div className="hotkey-list">
+        {!shown.length && <p className="settings-hint">{query ? 'No command matches.' : 'No hotkeys of your own yet.'}</p>}
+        {shown.map((c) => (
+          <div key={c.id} className="hotkey-row">
+            <span className="hotkey-label">{c.label}</span>
+            {c.shortcut && !map[c.id] && <span className="hotkey-default" title="Built-in">{c.shortcut}</span>}
+            <button
+              className={cx('hotkey-key', recording === c.id && 'recording', map[c.id] && 'set')}
+              onClick={() => {
+                setNote('')
+                setRecording(c.id)
+                setHotkeyRecording(true)
+              }}
+              onBlur={() => recording === c.id && stop()}
+              onKeyDown={(e) => {
+                if (recording !== c.id) return
+                e.preventDefault()
+                e.stopPropagation()
+                if (e.key === 'Escape') return stop()
+                if ((e.key === 'Backspace' || e.key === 'Delete') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                  setHotkey(c.id, null)
+                  return stop()
+                }
+                const combo = comboOf(e)
+                if (!combo) return
+                if (!assignable(combo)) {
+                  setNote('Use ⌘ / Ctrl or ⌥ / Alt with the key (or F1–F12), so typing isn’t affected.')
+                  return
+                }
+                const owner = Object.keys(map).find((id) => map[id] === combo && id !== c.id)
+                setHotkey(c.id, combo)
+                setNote(owner ? `${comboLabel(combo)} was moved from “${label(owner)}”.` : '')
+                stop()
+              }}
+            >
+              {recording === c.id ? 'Press keys…' : map[c.id] ? comboLabel(map[c.id]) : 'Set'}
+            </button>
+            {map[c.id] && (
+              <button className="icon-btn small" title="Remove" onClick={() => setHotkey(c.id, null)}>
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Group>
+  )
+}
