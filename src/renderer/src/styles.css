@@ -8548,3 +8548,23 @@ html.compact-list .note-item-thumb {
   background: var(--accent-soft);
   font-weight: 600;
 }
+
+/* Bookmarks trên sidebar */
+.bookmark-row.gone .side-label {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.bookmark-drop-hint {
+  height: 4px;
+  margin: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.bookmark-drop-hint.drop-over {
+  height: 28px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

@@ -1,3 +1,4 @@
+import { addBookmark, isBookmarked, openRandomNote, toggleNoteBookmark } from '@/lib/bookmarks'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileText, Hash, Heading, LayoutTemplate, ListChecks, Notebook, Palette, Search, Square, TerminalSquare } from 'lucide-react'
 import { collectTasks } from '@/lib/tasks'
@@ -172,6 +173,7 @@ function noteActionItems(id: string, withTargets = false): Item[] {
     run
   })
   const items: Item[] = [
+    cmd('bookmark', isBookmarked('note', id) ? 'Remove Note from Bookmarks' : 'Bookmark This Note', () => toggleNoteBookmark(id), undefined, 'favorite star save sidebar'),
     cmd('pin', note.pinned ? 'Unpin Note' : 'Pin Note to Top', () => s.updateNote(id, { pinned: !note.pinned }), undefined, 'favorite'),
     cmd('duplicate', 'Duplicate Note', () => s.duplicateNote(id), `${mod()}D`, 'copy'),
     ...(window.inknote && !noteWindowId ? [cmd('window', 'Open in New Window', () => openInNewWindow(id), `${mod()}${shift()}N`, 'separate window detach')] : []),
@@ -259,6 +261,8 @@ function commandItems(): Item[] {
       ...(s.selectedNoteId ? [cmd('close-other-tabs', 'Close Other Tabs', () => closeOtherTabs(s.selectedNoteId!), undefined, 'tabs')] : [])
     ] : []),
     ...(noteWindowId ? [] : [cmd('graph', 'Open Graph View', () => openGraph(), `${mod()}${shift()}G`, 'links network map connections')]),
+    ...(noteWindowId ? [] : [cmd('random-note', 'Open Random Note', () => openRandomNote(), undefined, 'surprise shuffle any rediscover')]),
+    ...(!noteWindowId && s.query.trim() ? [cmd('bookmark-search', `Bookmark This Search: ${s.query.trim()}`, () => addBookmark('search', s.query.trim(), s.query.trim()), undefined, 'saved search favorite')] : []),
     cmd('outline', 'Toggle Outline', () => toggleOutline(), `${mod()}${shift()}O`, 'table of contents headings toc'),
     cmd('template', 'New Note from Template…', () => s.setPalette('templates'), `${mod()}T`, 'template'),
     cmd('search', 'Search Notes', () => document.querySelector<HTMLInputElement>('.search-box input')?.focus(), `${mod()}${shift()}F`, 'find filter'),

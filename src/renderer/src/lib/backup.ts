@@ -202,6 +202,9 @@ function normalize(raw: unknown): AnyDoc | null {
   if (d.type === 'status' && /^status:[A-Za-z0-9_-]{1,64}$/.test(base._id)) {
     return { ...base, _id: base._id as `status:${string}`, type: 'status', ...(typeof d.order === 'number' && Number.isFinite(d.order) ? { order: d.order } : {}), ...(d.deleted === true ? { deleted: true } : {}), ...(typeof d.icon === 'string' && /^[A-Z][A-Za-z0-9]{1,60}$/.test(d.icon) ? { icon: d.icon } : {}), name: str(d.name, 'Status'), color: /^#[0-9a-f]{6}$/i.test(str(d.color)) ? str(d.color) : '#2F6FE4' }
   }
+  if (d.type === 'bookmark' && /^bookmark:[A-Za-z0-9_-]{1,64}$/.test(base._id) && ['note', 'heading', 'search'].includes(d.kind as string)) {
+    return { ...base, type: 'bookmark', kind: d.kind as 'note' | 'heading' | 'search', target: str(d.target), label: str(d.label, 'Bookmark'), order: num(d.order, 0), ...(typeof d.heading === 'string' ? { heading: d.heading } : {}) }
+  }
   if (d.type === 'tag') {
     return { ...base, type: 'tag', ...(typeof d.order === 'number' && Number.isFinite(d.order) ? { order: d.order } : {}), name: str(d.name, 'tag'), color: str(d.color, '#7A7168') }
   }

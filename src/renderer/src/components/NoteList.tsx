@@ -1,3 +1,5 @@
+import { Bookmark } from 'lucide-react'
+import { isBookmarked, toggleNoteBookmark } from '@/lib/bookmarks'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AlignLeft, ArrowDownAZ, ArrowUpDown, CalendarClock, CalendarPlus, CircleDashed, Clock, CopyPlus, ExternalLink, FileCode, FileDown, FileText, Files, Hash, History, ImageDown, Images, Link, ListChecks, ListFilter, ListTodo, Lock, LockOpen, PanelLeft, PanelTop, Pin, PinOff, Presentation, RotateCcw, ScrollText, SquarePen, Trash2, Waypoints, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
@@ -65,6 +67,7 @@ export function noteMenu(note: Note): MenuItem[] {
   }
   return [
     { label: note.pinned ? 'Unpin from Top' : 'Pin to Top', icon: i(note.pinned ? PinOff : Pin), onClick: () => a.updateNote(note._id, { pinned: !note.pinned }) },
+    { label: isBookmarked('note', note._id) ? 'Remove from Bookmarks' : 'Bookmark', icon: i(Bookmark), onClick: () => toggleNoteBookmark(note._id) },
     { label: 'Duplicate', icon: i(CopyPlus), onClick: () => a.duplicateNote(note._id) },
     { separator: true },
     ...(tabsEnabled() ? [{ label: 'Open in New Tab', icon: i(PanelTop), onClick: () => openInTab(note._id) }] : []),

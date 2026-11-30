@@ -22,6 +22,8 @@ import { runImport } from '@/lib/importer'
 import { BookIcon, openIconPicker } from './BookIcon'
 import { openMenu } from './ContextMenu'
 import { StatusIcon } from './StatusIcon'
+import { Bookmark as BookmarkIcon, Hash, Search as SearchIcon } from 'lucide-react'
+import { addBookmark, openBookmark, placeBookmark, removeBookmark, renameBookmark, sortedBookmarks, useBookmarks } from '@/lib/bookmarks'
 
 export const NOTE_MIME = 'application/x-inknote-note'
 
@@ -38,6 +40,7 @@ export function noteIdsFromDrag(data: string): string[] {
 const STATUS_MIME = 'application/x-inknote-status'
 const TAG_MIME = 'application/x-inknote-tag'
 const BOOK_MIME = 'application/x-inknote-book'
+const BOOKMARK_MIME = 'application/x-inknote-bookmark'
 
 type Editing = { kind: 'new'; parentId: string | null } | { kind: 'rename'; id: string } | { kind: 'renameTag'; id: string } | { kind: 'renameStatus'; id: NoteStatus } | { kind: 'newTag' | 'newStatus' } | null
 
@@ -512,6 +515,8 @@ export function Sidebar(): React.JSX.Element {
         </div>
         </>)}
 
+        <BookmarksSection collapsed={!!sections.bookmarks} onToggle={() => toggleSection('bookmarks')} />
+
         {(!workspace || (children.get(workspace) ?? []).length > 0 || (editing?.kind === 'new' && editing.parentId === workspace)) && (<>
         <SectionHeading
           title="Notebooks"
@@ -739,5 +744,103 @@ export function Sidebar(): React.JSX.Element {
         </div>
       </div>
     </aside>
+  )
+}
+
+/** Bookmarks: ghi chú, heading, câu tìm đã ghim. Kéo ghi chú vào để thêm, kéo để sắp xếp. */
+function BookmarksSection({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }): React.JSX.Element | null {
+  const items = useBookmarks((s) => s.items)
+  const notes = useStore((s) => s.notes)
+  const selectedNoteId = useStore((s) => s.selectedNoteId)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [over, setOver] = useState<{ id: string; where: 'before' | 'after' } | null>(null)
+  const [dropHead, setDropHead] = useState(false)
+  const list = sortedBookmarks(items)
+
+  const headDrop = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes(NOTE_MIME)) return
+      e.preventDefault()
+      setDropHead(true)
+    },
+    onDragLeave: () => setDropHead(false),
+    onDrop: (e: React.DragEvent) => {
+      setDropHead(false)
+      const id = e.dataTransfer.getData(NOTE_MIME)
+      if (id && notes[id]) addBookmark('note', id, notes[id].title)
+    }
+  }
+  if (!list.length) {
+    // Chưa có gì: chỉ hiện khi đang kéo ghi chú, để thả vào
+    return (
+      <div className={cx('bookmark-drop-hint', dropHead && 'drop-over')} {...headDrop}>
+        {dropHead ? 'Drop to bookmark' : ''}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className={cx('side-heading', dropHead && 'drop-over')} {...headDrop}>
+        <button className="side-heading-title" onClick={onToggle} title={collapsed ? 'Show Bookmarks' : 'Hide Bookmarks'}>
+          Bookmarks
+          <ChevronDown size={12} className={cx('side-heading-chevron', collapsed && 'collapsed')} />
+        </button>
+      </div>
+      {!collapsed &&
+        list.map((b) => {
+          const note = b.kind !== 'search' ? notes[b.target] : undefined
+          const gone = b.kind !== 'search' && (!note || note.trashed)
+          const icon = b.kind === 'search' ? <SearchIcon size={15} /> : b.kind === 'heading' ? <Hash size={15} /> : <BookmarkIcon size={15} />
+          const active = b.kind === 'note' && selectedNoteId === b.target
+          return (
+            <div
+              key={b._id}
+              className={cx('side-row', 'bookmark-row', active && 'selected', gone && 'gone', over?.id === b._id && `drop-${over.where}`)}
+              style={{ paddingLeft: 10 }}
+              title={b.kind === 'search' ? `Search: ${b.target}` : b.kind === 'heading' ? `${note?.title || 'Untitled'} › ${b.heading}` : note?.title || 'Missing note'}
+              draggable={renaming !== b._id}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(BOOKMARK_MIME, b._id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(BOOKMARK_MIME)) return
+                e.preventDefault()
+                const r = e.currentTarget.getBoundingClientRect()
+                setOver({ id: b._id, where: e.clientY < r.top + r.height / 2 ? 'before' : 'after' })
+              }}
+              onDragLeave={() => setOver(null)}
+              onDrop={(e) => {
+                const id = e.dataTransfer.getData(BOOKMARK_MIME)
+                if (id && over) placeBookmark(id, b._id, over.where)
+                setOver(null)
+              }}
+              onClick={() => renaming !== b._id && openBookmark(b)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                openMenu(e, [
+                  { label: 'Open', onClick: () => openBookmark(b) },
+                  { label: 'Rename…', icon: <Pencil size={14} />, onClick: () => setRenaming(b._id) },
+                  { label: 'Remove from Bookmarks', icon: <X size={14} />, onClick: () => removeBookmark(b._id) }
+                ])
+              }}
+            >
+              <span className="side-icon">{icon}</span>
+              {renaming === b._id ? (
+                <NameInput
+                  initial={b.label}
+                  onDone={(name) => {
+                    if (name) renameBookmark(b._id, name)
+                    setRenaming(null)
+                  }}
+                />
+              ) : (
+                <span className="side-label">{b.label}</span>
+              )}
+            </div>
+          )
+        })}
+    </>
   )
 }

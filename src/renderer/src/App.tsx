@@ -1,3 +1,4 @@
+import { loadBookmarks } from '@/lib/bookmarks'
 import type { CSSProperties } from 'react'
 import { ResizeHandle, usePaneSize } from './components/ResizeHandle'
 import { useEffect, useRef, useState } from 'react'
@@ -98,6 +99,7 @@ export function App(): React.JSX.Element {
   // Nhắc việc theo giờ của task: chỉ chạy ở cửa sổ chính (tránh nhắc trùng từ cửa sổ ghi chú riêng)
   useEffect(() => (noteWindowId ? undefined : startReminders()), [])
   useEffect(() => (noteWindowId ? undefined : startFocusClock()), [])
+  useEffect(() => void loadBookmarks(), [])
   useEffect(() => (noteWindowId ? undefined : startScratchpadSweep()), [])
   useEffect(() => (noteWindowId ? undefined : startHabitReminders()), [])
   const searchRef = useRef<HTMLInputElement>(null)

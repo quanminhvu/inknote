@@ -85,7 +85,22 @@ export interface FileDoc {
   updatedAt: number
 }
 
-export type AnyDoc = Note | Book | Tag | Template | FileDoc | CustomStatus
+/** Mục đã ghim vào Bookmarks: một ghi chú, một heading trong ghi chú, hoặc một câu tìm kiếm */
+export interface Bookmark {
+  _id: string // "bookmark:<id>"
+  type: 'bookmark'
+  kind: 'note' | 'heading' | 'search'
+  /** note / heading: id ghi chú; search: câu tìm */
+  target: string
+  /** heading: chữ của heading */
+  heading?: string
+  label: string
+  order: number
+  createdAt: number
+  updatedAt: number
+}
+
+export type AnyDoc = Note | Book | Tag | Template | FileDoc | CustomStatus | Bookmark
 
 export type Selection =
   | { kind: 'all' }

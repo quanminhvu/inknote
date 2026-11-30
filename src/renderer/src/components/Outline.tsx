@@ -5,6 +5,8 @@ import { gotoHeading, headingsOf, plainHeading, toggleOutline, type Heading } fr
 import { cx } from '@/lib/util'
 import { useStore } from '@/lib/store'
 import { targets } from './Backlinks'
+import { openMenu } from './ContextMenu'
+import { addBookmark } from '@/lib/bookmarks'
 
 /** Khoảng cách từ mép trên vùng cuộn: heading đã qua mốc này thì coi là đang đọc */
 const READ_LINE = 32
@@ -42,6 +44,12 @@ export function Outline({ body, scope, preferPreview, noteId, paused = false }: 
             onClick={() => {
               setActive(i)
               gotoHeading(h.line, i, false)
+            }}
+            onContextMenu={(e) => {
+              if (!noteId) return
+              e.preventDefault()
+              const title = useStore.getState().notes[noteId]?.title || 'Untitled'
+              openMenu(e, [{ label: 'Bookmark Heading', onClick: () => addBookmark('heading', noteId, `${plainHeading(h.text)} · ${title}`, h.text) }])
             }}
           >
             {plainHeading(h.text) || 'Untitled'}
