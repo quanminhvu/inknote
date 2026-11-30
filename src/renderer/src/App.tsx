@@ -2,6 +2,7 @@ import { loadBookmarks } from '@/lib/bookmarks'
 import { startRecurringTasks } from '@/lib/recurring'
 import { startHotkeys } from '@/lib/hotkeys'
 import { openHomepage } from '@/lib/homepage'
+import { startRecent } from '@/lib/recent'
 import { startMirror } from '@/lib/mirror'
 import type { CSSProperties } from 'react'
 import { ResizeHandle, usePaneSize } from './components/ResizeHandle'
@@ -116,6 +117,7 @@ export function App(): React.JSX.Element {
   useEffect(() => void loadBookmarks(), [])
   useEffect(() => startRecurringTasks(), [])
   useEffect(() => startHotkeys(), [])
+  useEffect(() => startRecent(), [])
   // Ghi chú / workspace mở đầu tiên khi mở app
   useEffect(() => {
     if (ready && !noteWindowId) openHomepage()

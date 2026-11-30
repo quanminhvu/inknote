@@ -9774,3 +9774,38 @@ button.prop-key:hover:not(:disabled) {
   width: 100%;
   accent-color: var(--accent);
 }
+.outline-extra-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+}
+.outline-extra-count {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.linked-from button.missing {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.footnote-label {
+  display: inline-block;
+  min-width: 16px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.linked-from button.outline-extra-head {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0 4px 4px;
+  height: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  background: none;
+}
+.linked-from button.outline-extra-head:hover {
+  color: var(--ink-2);
+  background: none;
+}

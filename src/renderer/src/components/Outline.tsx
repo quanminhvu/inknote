@@ -5,6 +5,8 @@ import { gotoHeading, headingsOf, plainHeading, toggleOutline, type Heading } fr
 import { cx } from '@/lib/util'
 import { useStore } from '@/lib/store'
 import { targets } from './Backlinks'
+import { linkedNoteIds } from '@/lib/markdown'
+import { useRecent } from '@/lib/recent'
 import { openMenu } from './ContextMenu'
 import { addBookmark } from '@/lib/bookmarks'
 
@@ -57,6 +59,9 @@ export function Outline({ body, scope, preferPreview, noteId, paused = false }: 
         ))}
       </div>
       {noteId && <LinkedFrom noteId={noteId} />}
+      {noteId && <OutgoingLinks body={body} noteId={noteId} />}
+      <Footnotes body={body} />
+      {noteId && <RecentNotes noteId={noteId} />}
     </aside>
   )
 }
@@ -176,5 +181,93 @@ export function HeadingRail({ body, scope, preferPreview }: { body: string; scop
         ))}
       </div>
     </nav>
+  )
+}
+
+/** Mục phụ có thể gập (nhớ trạng thái trên máy) */
+function Section({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }): React.JSX.Element | null {
+  const key = `inknote:outline-${id}`
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(key) !== '0'
+    } catch {
+      return true
+    }
+  })
+  if (!count) return null
+  return (
+    <section className="linked-from outline-extra">
+      <button
+        className="linked-from-title outline-extra-head"
+        onClick={() =>
+          setOpen((o) => {
+            try {
+              localStorage.setItem(key, o ? '0' : '1')
+            } catch {
+              // chỉ là tiện ích
+            }
+            return !o
+          })
+        }
+      >
+        {title} <span className="outline-extra-count">{count}</span>
+      </button>
+      {open && children}
+    </section>
+  )
+}
+
+/** Link đi ra: các ghi chú mà ghi chú này trỏ tới (ghi chú đã xoá: gạch ngang) */
+function OutgoingLinks({ body, noteId }: { body: string; noteId: string }): React.JSX.Element | null {
+  const notes = useStore((s) => s.notes)
+  const ids = useMemo(() => [...linkedNoteIds(body)].filter((id) => id !== noteId), [body, noteId])
+  return (
+    <Section id="outgoing" title="Links from this note" count={ids.length}>
+      {ids.map((id) => {
+        const n = notes[id]
+        return (
+          <button key={id} className={cx(!n || n.trashed ? 'missing' : undefined)} title={n?.title || 'Missing note'} disabled={!n || n.trashed} onClick={() => useStore.getState().openNote(id)}>
+            {n ? n.title || 'Untitled' : 'Missing note'}
+          </button>
+        )
+      })}
+    </Section>
+  )
+}
+
+/** Footnote của ghi chú: [^1]: … ; bấm để nhảy tới */
+function Footnotes({ body }: { body: string }): React.JSX.Element | null {
+  const list = useMemo(() => {
+    const out: { label: string; text: string; line: number }[] = []
+    body.split('\n').forEach((l, line) => {
+      const m = /^\[\^([^\]]+)\]:\s*(.*)$/.exec(l)
+      if (m) out.push({ label: m[1], text: m[2], line })
+    })
+    return out
+  }, [body])
+  return (
+    <Section id="footnotes" title="Footnotes" count={list.length}>
+      {list.map((f) => (
+        <button key={f.label} title={f.text} onClick={() => gotoHeading(f.line, -1, false)}>
+          <span className="footnote-label">{f.label}</span> {f.text || '…'}
+        </button>
+      ))}
+    </Section>
+  )
+}
+
+/** Ghi chú mở gần đây */
+function RecentNotes({ noteId }: { noteId: string }): React.JSX.Element | null {
+  const ids = useRecent((s) => s.ids)
+  const notes = useStore((s) => s.notes)
+  const list = ids.filter((id) => id !== noteId && notes[id] && !notes[id].trashed).slice(0, 8)
+  return (
+    <Section id="recent" title="Recent notes" count={list.length}>
+      {list.map((id) => (
+        <button key={id} title={notes[id].title || 'Untitled'} onClick={() => useStore.getState().openNote(id)}>
+          {notes[id].title || 'Untitled'}
+        </button>
+      ))}
+    </Section>
   )
 }
