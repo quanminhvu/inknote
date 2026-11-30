@@ -56,6 +56,10 @@ export interface EditorPrefs {
   codeEditor: 'vscode' | 'cursor' | 'windsurf' | 'zed'
   /** Thư mục dự án để tìm đường dẫn tương đối như src/app.ts */
   projectFolders: string[]
+  /** Mở app thì vào đâu: ghi chú lần trước, ghi chú hôm nay / tuần này, một ghi chú hay một workspace cố định */
+  startup: 'last' | 'today' | 'week' | 'note' | 'workspace'
+  /** startup = note: id ghi chú; workspace: tên workspace */
+  startupTarget: string
 }
 
 const KEY = 'nibmark:editor'
@@ -84,7 +88,9 @@ const defaults: EditorPrefs = {
   uiFont: '',
   editorFont: '',
   codeEditor: 'vscode',
-  projectFolders: []
+  projectFolders: [],
+  startup: 'last',
+  startupTarget: ''
 }
 
 function read(): EditorPrefs {
@@ -104,6 +110,8 @@ function read(): EditorPrefs {
     if (!['vscode', 'cursor', 'windsurf', 'zed'].includes(merged.codeEditor)) merged.codeEditor = 'vscode'
     if (!Array.isArray(merged.projectFolders)) merged.projectFolders = []
     merged.projectFolders = merged.projectFolders.filter((f): f is string => typeof f === 'string')
+    if (!['last', 'today', 'week', 'note', 'workspace'].includes(merged.startup)) merged.startup = 'last'
+    if (typeof merged.startupTarget !== 'string') merged.startupTarget = ''
     return merged
   } catch {
     return defaults
@@ -144,7 +152,9 @@ useEditorPrefs.subscribe((s) => {
     uiFont: s.uiFont,
     editorFont: s.editorFont,
     codeEditor: s.codeEditor,
-    projectFolders: s.projectFolders
+    projectFolders: s.projectFolders,
+    startup: s.startup,
+    startupTarget: s.startupTarget
   }
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs))

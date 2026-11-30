@@ -1,5 +1,6 @@
 import { assignable, comboLabel, comboOf, setHotkey, setHotkeyRecording, useHotkeys } from '@/lib/hotkeys'
 import { listCommands } from './CommandPalette'
+import { useWorkspaces } from '@/lib/workspaces'
 import { useEffect, useMemo, useState } from 'react'
 import { Bot, HardDrive, Info, Keyboard, LayoutTemplate, Palette, Search, SquarePen, X } from 'lucide-react'
 import brandIcon from '../../../../assets/icon/inknote-icon.svg'
@@ -39,7 +40,7 @@ interface PageInfo {
 
 const PAGES: PageInfo[] = [
   { id: 'appearance', label: 'Appearance', description: 'Theme, colours and your own styles.', icon: Palette, tint: '#e0567a', keywords: 'theme dark light colour color css styles font typeface family serif sans monospace' },
-  { id: 'editor', label: 'Editor', description: 'How notes look and behave while you write.', icon: SquarePen, tint: '#2f6fe4', keywords: 'line numbers wrap spelling width tabs format paste url tasks strike translate language google reminder notification time due vim keybindings modal breaks newline compact list thumbnails font size ruler column content width margin narrow wide full typewriter focus dim center ia writer code file path vscode cursor zed windsurf project folder' },
+  { id: 'editor', label: 'Editor', description: 'How notes look and behave while you write.', icon: SquarePen, tint: '#2f6fe4', keywords: 'line numbers wrap spelling width tabs format paste url tasks strike translate language google reminder notification time due vim keybindings modal breaks newline compact list thumbnails font size ruler column startup launch homepage open first content width margin narrow wide full typewriter focus dim center ia writer code file path vscode cursor zed windsurf project folder' },
   { id: 'shortcuts', label: 'Shortcuts', description: 'Every keyboard shortcut, and global keys that work from any app.', icon: Keyboard, tint: '#64748b', keywords: 'quick note hotkey keyboard keys shortcut cheat sheet tray show hide' },
   { id: 'templates', label: 'Templates', description: 'Starting points for new notes.', icon: LayoutTemplate, tint: '#f08c1a', keywords: 'template daily date notebook' },
   { id: 'agents', label: 'AI Agents', description: 'Let Claude and other agents work with your notes.', icon: Bot, tint: '#8b5cf6', keywords: 'mcp claude cursor ai agent' },
@@ -633,8 +634,38 @@ function EditorSection(): React.JSX.Element {
       <Switch label={label} checked={p[key]} onChange={(v) => p.set({ [key]: v })} />
     </Row>
   )
+  const startNote = p.startup === 'note' ? useStore.getState().notes[p.startupTarget] : undefined
   return (
     <>
+      <Group title="On launch">
+        <Row label="Open" detail="What Inknote shows when it starts">
+          <select className="settings-select" value={p.startup} onChange={(e) => p.set({ startup: e.target.value as typeof p.startup, startupTarget: e.target.value === 'note' ? (useStore.getState().selectedNoteId ?? '') : e.target.value === 'workspace' ? (useWorkspaces.getState().list[0]?.name ?? '') : '' })}>
+            <option value="last">The note I had open</option>
+            <option value="today">Today’s note</option>
+            <option value="week">This week’s note</option>
+            <option value="note">A note I choose</option>
+            <option value="workspace" disabled={!useWorkspaces.getState().list.length}>A saved workspace</option>
+          </select>
+        </Row>
+        {p.startup === 'note' && (
+          <Row label="Note" detail={startNote ? startNote.title || 'Untitled' : 'No note chosen'}>
+            <button className="btn" disabled={!useStore.getState().selectedNoteId} onClick={() => p.set({ startupTarget: useStore.getState().selectedNoteId ?? '' })}>
+              Use the Open Note
+            </button>
+          </Row>
+        )}
+        {p.startup === 'workspace' && (
+          <Row label="Workspace">
+            <select className="settings-select" value={p.startupTarget} onChange={(e) => p.set({ startupTarget: e.target.value })}>
+              {useWorkspaces.getState().list.map((w) => (
+                <option key={w.name} value={w.name}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </Row>
+        )}
+      </Group>
       <Group title="Display">
         {toggle('lineNumbers', 'Line numbers')}
         {toggle('readableWidth', 'Readable line width', 'Keep lines short enough to read comfortably')}
