@@ -97,6 +97,14 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Open a note beside the current one', keys: '', mac: '⌥-click it in the list', other: 'Alt-click it in the list' },
       { label: 'Open a link in the web viewer', keys: '', mac: '⌥-click it (Read view)', other: 'Alt-click it (Read view)' },
       { label: 'Bookmark a note, heading or search', keys: '', mac: 'Right-click → Bookmark', other: 'Right-click → Bookmark' },
+      { label: 'Move a list item with its nested items', keys: '', mac: '⌘⇧↑ / ⌘⇧↓', other: 'Ctrl+Shift+↑ / Ctrl+Shift+↓' },
+      { label: 'Recurring task: “- [ ] Report 🔁 every week @2026-12-05”, tick it to get the next one', keys: '', mac: '🔁 every …', other: '🔁 every …' },
+      { label: 'Gather tasks from every note (not done, due before next week…)', keys: '', mac: '⌘K → Insert Task List (Query)', other: 'Ctrl+K → Insert Task List (Query)' },
+      { label: 'Move the selection into a new note / merge selected notes', keys: '', mac: 'Right-click → Extract to New Note / Merge…', other: 'Right-click → Extract to New Note / Merge…' },
+      { label: 'Search: line:(a b) section:(a b) task-todo:x /regex/ [property:value]', keys: '', mac: 'In the note list search', other: 'In the note list search' },
+      { label: 'Weekly / monthly note', keys: '', mac: "⌘K → Open This Week's Note", other: "Ctrl+K → Open This Week's Note" },
+      { label: 'Save and reopen a layout of notes', keys: '', mac: '⌘K → Save Workspace…', other: 'Ctrl+K → Save Workspace…' },
+      { label: 'Edit a linked note without leaving this one', keys: '', mac: 'Hover the link → Edit', other: 'Hover the link → Edit' },
       { label: 'Open a random note', keys: '', mac: '⌘K → Open Random Note', other: 'Ctrl+K → Open Random Note' },
       { label: 'Teleprompter: start / speed / size / mirror', keys: '', mac: 'Space  ↑↓  +−  M', other: 'Space ↑↓ +− M' }
     ]
