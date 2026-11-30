@@ -125,7 +125,7 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
   const handleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
     const target = event.target as HTMLElement
     // Bảng base tự xử lý chuột của nó
-    if (target.closest('.base-view')) return
+    if (target.closest('.base-view, .tasks-view')) return
 
     const codePath = target.closest<HTMLElement>('.file-path')
     if (codePath?.dataset.path) {

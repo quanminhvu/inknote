@@ -166,6 +166,9 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
     return `<div data-source-line="${token.map?.[0] ?? 0}" class="mermaid-block"><pre class="mermaid-src">${escapeHtml(token.content)}</pre><div class="mermaid-out"></div></div>\n`
   }
   // Khối ```base: Preview dựng bảng / thẻ ghi chú vào chỗ này (components/BaseView.tsx)
+  if (token.info.trim().split(/\s+/)[0] === 'tasks') {
+    return `<div data-source-line="${token.map?.[0] ?? 0}" class="base-block tasks-block"><pre class="base-src">${escapeHtml(token.content)}</pre></div>\n`
+  }
   if (token.info.trim().split(/\s+/)[0] === 'base') {
     return `<div data-source-line="${token.map?.[0] ?? 0}" class="base-block"><pre class="base-src">${escapeHtml(token.content)}</pre></div>\n`
   }

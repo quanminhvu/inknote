@@ -187,6 +187,7 @@ function noteActionItems(id: string, withTargets = false): Item[] {
     cmd('note-embed', 'Copy Embed of This Note', () => {
       void navigator.clipboard.writeText(`![${(note.title || 'Untitled').replace(/([[\]\\])/g, '\\$1')}](${noteLinkUrl(id)})`).then(() => s.showNotice('Embed copied. Paste it into another note to show this note there.'))
     }, undefined, 'transclude include'),
+    cmd('insert-tasks', 'Insert Task List (Query)', () => insertText('```tasks\nnot done\ndue before next week\nsort by due\n```\n', 'Task list'), undefined, 'tasks query todo due overdue gather collect plugin'),
     cmd('insert-base', 'Insert Base (Table of Notes)', () => {
       const book = s.books[note.bookId]?.name
       insertText(baseTemplate(book ? `book:"${book}"` : ''), 'Base')

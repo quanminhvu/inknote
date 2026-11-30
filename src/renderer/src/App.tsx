@@ -1,4 +1,5 @@
 import { loadBookmarks } from '@/lib/bookmarks'
+import { startRecurringTasks } from '@/lib/recurring'
 import { startMirror } from '@/lib/mirror'
 import type { CSSProperties } from 'react'
 import { ResizeHandle, usePaneSize } from './components/ResizeHandle'
@@ -109,6 +110,7 @@ export function App(): React.JSX.Element {
   useEffect(() => (noteWindowId ? undefined : startReminders()), [])
   useEffect(() => (noteWindowId ? undefined : startFocusClock()), [])
   useEffect(() => void loadBookmarks(), [])
+  useEffect(() => startRecurringTasks(), [])
   useEffect(() => void (noteWindowId ? undefined : startMirror()), [])
   useEffect(() => (noteWindowId ? undefined : startScratchpadSweep()), [])
   useEffect(() => (noteWindowId ? undefined : startHabitReminders()), [])

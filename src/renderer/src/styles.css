@@ -9468,3 +9468,65 @@ button.prop-key:hover:not(:disabled) {
   border-color: var(--line);
   background: var(--surface);
 }
+
+/* Khối ```tasks */
+.tasks-view {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 14px;
+}
+.tasks-group {
+  padding: 4px 0;
+}
+.tasks-group + .tasks-group {
+  border-top: 1px solid var(--line);
+}
+.tasks-group-title {
+  display: block;
+  padding: 6px 12px 2px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.tasks-group-title:hover {
+  color: var(--accent);
+}
+.tasks-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 12px;
+}
+.tasks-row:hover {
+  background: var(--hover);
+}
+.tasks-row input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tasks-text {
+  flex: 1;
+  min-width: 0;
+}
+.tasks-row.done .tasks-text {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.tasks-note {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.tasks-note:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}

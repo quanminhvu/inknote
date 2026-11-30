@@ -1,5 +1,6 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { BaseView } from './BaseView'
+import { TasksView } from './TasksView'
 
 // Dựng các khối ```base trong bản xem (HTML do markdown-it tạo) thành bảng React.
 // Mỗi lần HTML đổi, khối cũ bị thay: gỡ root cũ, dựng root mới cho khối mới.
@@ -20,7 +21,7 @@ export function mountBases(root: HTMLElement, roots: BaseRoots, selfId?: string)
     const host = document.createElement('div')
     block.appendChild(host)
     const r = createRoot(host)
-    r.render(<BaseView source={source} selfId={selfId} />)
+    r.render(block.classList.contains('tasks-block') ? <TasksView source={source} /> : <BaseView source={source} selfId={selfId} />)
     roots.set(block, r)
   })
 }
