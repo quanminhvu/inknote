@@ -1,3 +1,4 @@
+import { extractSelection, mergeNotes } from '@/lib/composer'
 import { NEW_CANVAS } from '@/lib/canvas'
 import { openWebViewer } from './SidePane'
 import { linkToBlockAt } from '@/lib/blocks'
@@ -206,6 +207,8 @@ function noteActionItems(id: string, withTargets = false): Item[] {
     cmd('urle', 'URL Encode Selection', () => transformSelection('url-encode'), '', 'percent encode uri'),
     cmd('urld', 'URL Decode Selection', () => transformSelection('url-decode'), '', 'percent decode uri'),
     cmd('jwt', 'Decode JWT', () => transformSelection('jwt'), '', 'token bearer json web token inspect'),
+    cmd('extract', 'Extract Selection to New Note', () => extractSelection(), '', 'note composer split refactor move'),
+    cmd('merge', 'Merge Selected Notes…', () => mergeNotes(useStore.getState().multi), '', 'note composer combine join'),
     cmd('compare', 'Compare Two Selected Notes', () => {
       const ids = useStore.getState().multi
       if (ids.length === 2) openCompare(ids[0], ids[1])

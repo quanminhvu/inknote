@@ -1,3 +1,5 @@
+import { FilePlus2 } from 'lucide-react'
+import { extractSelection } from '@/lib/composer'
 import { sourceScrollAnchors } from '@/lib/scrollAnchors'
 import { Backlinks } from './Backlinks'
 import type { CSSProperties } from 'react'
@@ -137,6 +139,7 @@ function selectionMenu(e: React.MouseEvent): void {
     { label: `Look Up “${quoted}”`, icon: mi(BookOpen), hint: isMac() ? '⌃⌘D' : undefined, onClick: () => lookUpSelection() },
     { label: `Search with Google`, icon: mi(Search), onClick: () => searchGoogle(picked.text) },
     ...(transforms.length ? [{ separator: true as const }, ...transforms.map((t) => ({ label: t.label, icon: mi(TRANSFORM_ICONS[t.kind]), onClick: () => transformSelection(t.kind) }))] : []),
+    ...(picked.view && !picked.view.state.readOnly ? [{ label: 'Extract to New Note', icon: mi(FilePlus2), onClick: () => extractSelection() }] : []),
     ...(picked.view ? [{ label: 'Convert…', icon: mi(Wand2), onClick: () => openConvertMenu(e.clientX, e.clientY, picked.text, !!picked.view?.state.readOnly) }] : []),
     ...(window.inknote ? [{ separator: true as const }, { label: 'Copy Selection as Image', icon: mi(Images), onClick: () => void exportImage('selection', 'copy') }] : [])
   ])

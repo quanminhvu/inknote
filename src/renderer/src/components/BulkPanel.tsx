@@ -1,3 +1,5 @@
+import { Merge } from 'lucide-react'
+import { mergeNotes } from '@/lib/composer'
 import { useState } from 'react'
 import { CircleDashed, Files, GitCompare, Pin, RotateCcw, Trash2, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
@@ -51,6 +53,8 @@ export function bulkMenu(ids: string[]): MenuItem[] {
       onClick: () => ids.forEach((id) => s.updateNote(id, { status: st.id }))
     })),
     { label: 'Clear Status', icon: <CircleDashed size={14} className="status-none" />, onClick: () => ids.forEach((id) => s.updateNote(id, { status: 'none' })) },
+    { separator: true },
+    { label: `Merge ${plural(ids.length)}…`, icon: mi(Merge), onClick: () => mergeNotes(ids) },
     { separator: true },
     { label: `Move ${plural(ids.length)} to Trash`, icon: mi(Trash2), danger: true, onClick: () => trashMany(ids) }
   ]
