@@ -1,3 +1,4 @@
+import { deleteWorkspace, openWorkspace, saveWorkspace, useWorkspaces } from '@/lib/workspaces'
 import { setHotkeyRunner } from '@/lib/hotkeys'
 import { openAllProperties } from './AllProperties'
 import { extractSelection, mergeNotes } from '@/lib/composer'
@@ -289,6 +290,13 @@ function commandItems(): Item[] {
       ...(s.selectedNoteId ? [cmd('close-other-tabs', 'Close Other Tabs', () => closeOtherTabs(s.selectedNoteId!), undefined, 'tabs')] : [])
     ] : []),
     ...(noteWindowId ? [] : [cmd('graph', 'Open Graph View', () => openGraph(), `${mod()}${shift()}G`, 'links network map connections')]),
+    ...(noteWindowId
+      ? []
+      : [
+          cmd('save-workspace', 'Save Workspace…', () => void saveWorkspace(), undefined, 'layout tabs save arrangement'),
+          ...useWorkspaces.getState().list.map((w) => cmd(`workspace:${w.name}`, `Open Workspace: ${w.name}`, () => openWorkspace(w.name), undefined, 'layout tabs arrangement')),
+          ...useWorkspaces.getState().list.map((w) => cmd(`delete-workspace:${w.name}`, `Delete Workspace: ${w.name}`, () => deleteWorkspace(w.name), undefined, 'layout remove'))
+        ]),
     ...(noteWindowId ? [] : [cmd('all-properties', 'Show All Properties', () => openAllProperties(), undefined, 'properties fields metadata rename yaml front matter')]),
     ...(noteWindowId ? [] : [cmd('web-viewer', 'Open Web Page…', () => openWebViewer(''), undefined, 'browser web viewer url website internet side')]),
     ...(noteWindowId ? [] : [cmd('random-note', 'Open Random Note', () => openRandomNote(), undefined, 'surprise shuffle any rediscover')]),

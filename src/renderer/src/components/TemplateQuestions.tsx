@@ -7,16 +7,17 @@ import type { TemplateQuestion } from '@/lib/templates'
 
 interface AskState {
   name: string
+  submit: string
   questions: TemplateQuestion[]
   resolve: ((answers: Record<string, string> | null) => void) | null
 }
-const useAsk = create<AskState>(() => ({ name: '', questions: [], resolve: null }))
+const useAsk = create<AskState>(() => ({ name: '', submit: 'Create Note', questions: [], resolve: null }))
 export const isTemplateQuestionsOpen = (): boolean => !!useAsk.getState().resolve
 
 /** Mở hộp hỏi; trả về câu trả lời, hoặc null khi huỷ */
-export function askTemplateQuestions(name: string, questions: TemplateQuestion[]): Promise<Record<string, string> | null> {
+export function askTemplateQuestions(name: string, questions: TemplateQuestion[], submit = 'Create Note'): Promise<Record<string, string> | null> {
   useAsk.getState().resolve?.(null)
-  return new Promise((resolve) => useAsk.setState({ name, questions, resolve }))
+  return new Promise((resolve) => useAsk.setState({ name, submit, questions, resolve }))
 }
 
 function finish(answers: Record<string, string> | null): void {
@@ -26,7 +27,7 @@ function finish(answers: Record<string, string> | null): void {
 }
 
 export function TemplateQuestions(): React.JSX.Element | null {
-  const { name, questions, resolve } = useAsk()
+  const { name, submit, questions, resolve } = useAsk()
   const [answers, setAnswers] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -96,7 +97,7 @@ export function TemplateQuestions(): React.JSX.Element | null {
             Cancel
           </button>
           <button type="submit" className="btn primary">
-            Create Note
+            {submit}
           </button>
         </footer>
       </form>
