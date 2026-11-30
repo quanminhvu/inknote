@@ -90,6 +90,14 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'See the date of a Unix timestamp', keys: '', mac: 'Hover the number', other: 'Hover the number' },
       { label: 'Open a file path like src/app.ts:42 in VS Code / Cursor (set up in Preferences → Editor)', keys: '', mac: '⌘-click (editor), click (Read view)', other: 'Ctrl-click (editor), click (Read view)' },
       { label: 'Hide tokens and API keys in the note', keys: '', mac: '⌘K → Mask Secrets in This Note', other: 'Ctrl+K → Mask Secrets in This Note' },
+      { label: 'Properties: typed fields under the title', keys: '', mac: '⌘K → Add Property', other: 'Ctrl+K → Add Property' },
+      { label: 'Base: a table or cards of notes (from: tag:x project=Laboro)', keys: '', mac: '⌘K → Insert Base', other: 'Ctrl+K → Insert Base' },
+      { label: 'Canvas: cards, notes and links on an infinite board', keys: '', mac: '⌘K → New Canvas', other: 'Ctrl+K → New Canvas' },
+      { label: 'Link to / embed the paragraph at the cursor', keys: '', mac: '⌘K → Copy Link to This Block', other: 'Ctrl+K → Copy Link to This Block' },
+      { label: 'Open a note beside the current one', keys: '', mac: '⌥-click it in the list', other: 'Alt-click it in the list' },
+      { label: 'Open a link in the web viewer', keys: '', mac: '⌥-click it (Read view)', other: 'Alt-click it (Read view)' },
+      { label: 'Bookmark a note, heading or search', keys: '', mac: 'Right-click → Bookmark', other: 'Right-click → Bookmark' },
+      { label: 'Open a random note', keys: '', mac: '⌘K → Open Random Note', other: 'Ctrl+K → Open Random Note' },
       { label: 'Teleprompter: start / speed / size / mirror', keys: '', mac: 'Space  ↑↓  +−  M', other: 'Space ↑↓ +− M' }
     ]
   },
