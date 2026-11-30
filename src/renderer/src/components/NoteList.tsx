@@ -1,4 +1,5 @@
-import { Bookmark } from 'lucide-react'
+import { Bookmark, Columns2 } from 'lucide-react'
+import { openToSide, sideClickHint } from './SidePane'
 import { isBookmarked, toggleNoteBookmark } from '@/lib/bookmarks'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AlignLeft, ArrowDownAZ, ArrowUpDown, CalendarClock, CalendarPlus, CircleDashed, Clock, CopyPlus, ExternalLink, FileCode, FileDown, FileText, Files, Hash, History, ImageDown, Images, Link, ListChecks, ListFilter, ListTodo, Lock, LockOpen, PanelLeft, PanelTop, Pin, PinOff, Presentation, RotateCcw, ScrollText, SquarePen, Trash2, Waypoints, X } from 'lucide-react'
@@ -67,6 +68,7 @@ export function noteMenu(note: Note): MenuItem[] {
   }
   return [
     { label: note.pinned ? 'Unpin from Top' : 'Pin to Top', icon: i(note.pinned ? PinOff : Pin), onClick: () => a.updateNote(note._id, { pinned: !note.pinned }) },
+    { label: 'Open to the Side', icon: i(Columns2), hint: sideClickHint, onClick: () => openToSide(note._id) },
     { label: isBookmarked('note', note._id) ? 'Remove from Bookmarks' : 'Bookmark', icon: i(Bookmark), onClick: () => toggleNoteBookmark(note._id) },
     { label: 'Duplicate', icon: i(CopyPlus), onClick: () => a.duplicateNote(note._id) },
     { separator: true },
@@ -216,6 +218,11 @@ export function NoteList({ searchRef }: { searchRef: React.RefObject<HTMLInputEl
 
   const clickNote = (e: React.MouseEvent, id: string): void => {
     const s = useStore.getState()
+    if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      // ⌥-click: mở ghi chú ở khung bên cạnh
+      openToSide(id)
+      return
+    }
     if (e.metaKey || e.ctrlKey) {
       // Cmd/Ctrl+click: thêm hoặc bỏ một ghi chú khỏi vùng chọn
       const base = s.multi.length ? s.multi : s.selectedNoteId ? [s.selectedNoteId] : []

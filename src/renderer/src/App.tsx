@@ -47,6 +47,7 @@ import { lookUpSelection, translateSelection } from './lib/utilities'
 import { useLiveTranslate } from './lib/liveTranslate'
 import { NoteList, stepNoteList } from './components/NoteList'
 import { NotePane } from './components/NotePane'
+import { SidePane, useSidePane } from './components/SidePane'
 import { Notice } from './components/Notice'
 import { openPreferences, Preferences } from './components/Preferences'
 import { Sidebar } from './components/Sidebar'
@@ -90,6 +91,10 @@ export function App(): React.JSX.Element {
   const [sidebarWidth, setSidebarWidth] = usePaneSize('nibmark:sidebar-width', 228)
   const [listWidth, setListWidth] = usePaneSize('nibmark:list-width', 300)
   const ready = useStore((s) => s.ready)
+  // Ghi chú thứ hai cạnh ghi chú chính (chỉ khi ghi chú đó còn và khác ghi chú chính)
+  const sideId = useSidePane((s) => s.noteId)
+  const sideSize = useSidePane((s) => s.size)
+  const sideOpen = useStore((s) => !!sideId && !!s.notes[sideId] && !s.notes[sideId].trashed && sideId !== s.selectedNoteId)
   const distractionFree = useStore((s) => s.distractionFree)
   const sidebarHidden = useStore((s) => s.sidebarHidden)
   const selection = useStore((s) => s.selection)
@@ -415,7 +420,15 @@ export function App(): React.JSX.Element {
         <>
           <NoteList searchRef={searchRef} />
           {!distractionFree && <ResizeHandle className="resize-notelist" label="Note list width" value={listWidth} min={200} max={600} reset={300} onChange={setListWidth} />}
-          <NotePane />
+          {sideOpen && !distractionFree ? (
+            <div className="note-split" style={{ '--main-size': `${sideSize}%` } as CSSProperties}>
+              <NotePane />
+              <ResizeHandle className="resize-side" label="Second note width" value={sideSize} min={25} max={75} reset={50} percent onChange={(size) => useSidePane.setState({ size })} />
+              <SidePane />
+            </div>
+          ) : (
+            <NotePane />
+          )}
         </>
       )}
       <ContextMenuHost />

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useStore } from './store'
 
 export interface Heading {
   text: string
@@ -29,8 +30,9 @@ export function plainHeading(text: string): string {
 }
 
 /** Nhảy tới một heading trong ghi chú đang mở (editor và preview tự lắng nghe). */
-export function gotoHeading(line: number, index: number, focusEditor = true): void {
-  window.dispatchEvent(new CustomEvent('inknote-goto', { detail: { line, index, focusEditor } }))
+export function gotoHeading(line: number, index: number, focusEditor = true, noteId: string | null = useStore.getState().selectedNoteId): void {
+  // noteId: chỉ editor / bản xem của đúng ghi chú này phản ứng (khi có hai ghi chú cạnh nhau)
+  window.dispatchEvent(new CustomEvent('inknote-goto', { detail: { line, index, focusEditor, noteId } }))
 }
 
 const KEY = 'nibmark:outline'

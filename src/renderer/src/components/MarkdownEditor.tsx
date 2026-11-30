@@ -393,7 +393,10 @@ export function MarkdownEditor({ value, readOnly = false, onChange, docId, live 
       })
     })
     viewRef.current = view
-    setActiveEditor(view)
+    // Editor đang dùng (cho lệnh trong command palette…): editor được focus gần nhất.
+    // Editor ở khung ghi chú thứ hai chỉ thành "đang dùng" khi được focus.
+    if (!hostRef.current?.closest('.side-pane')) setActiveEditor(view)
+    view.contentDOM.addEventListener('focus', () => setActiveEditor(view))
     // Quay lại ghi chú đã xem trong phiên này: về đúng con trỏ và chỗ đang đọc
     const spot = docId ? editorSpot(docId) : undefined
     if (spot) {
@@ -439,8 +442,9 @@ export function MarkdownEditor({ value, readOnly = false, onChange, docId, live 
   useEffect(() => {
     const onGoto = (e: Event): void => {
       const view = viewRef.current
-      const { line, focusEditor = true } = (e as CustomEvent<{ line: number; focusEditor?: boolean }>).detail
+      const { line, focusEditor = true, noteId } = (e as CustomEvent<{ line: number; focusEditor?: boolean; noteId?: string | null }>).detail
       if (!view || line + 1 > view.state.doc.lines) return
+      if (noteId && docId && noteId !== docId) return
       const pos = view.state.doc.line(line + 1).from
       view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 40 }) })
       if (focusEditor) view.focus()

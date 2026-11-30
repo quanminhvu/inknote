@@ -38,6 +38,8 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
   // Mục đã gập ở bản xem (giữ qua các lần dựng lại khi đang sửa)
   const folded = useRef(new Set<string>())
   const baseRoots = useRef<BaseRoots>(new Map())
+  const selfRef = useRef(selfId)
+  selfRef.current = selfId
   const [viewer, setViewer] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
 
@@ -100,9 +102,10 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
 
   useEffect(() => {
     const onGoto = (e: Event): void => {
-      const { index, line } = (e as CustomEvent<{ index: number; line: number }>).detail
+      const { index, line, noteId } = (e as CustomEvent<{ index: number; line: number; noteId?: string | null }>).detail
       const root = rootRef.current
       if (!root?.isConnected) return
+      if (noteId && selfRef.current && noteId !== selfRef.current) return
       // Tìm heading theo dòng nguồn; không có thì theo thứ tự heading; nhảy tới đoạn (index < 0): khối gần nhất tới dòng đó
       const nearest = (): Element | undefined => {
         let best: Element | undefined

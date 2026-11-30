@@ -98,7 +98,7 @@ export function followNoteLink(url: string): boolean {
     if (url.includes('#')) {
       setTimeout(() => {
         const line = targetLine(useStore.getState().notes[id]?.body ?? '', url)
-        if (line >= 0) window.dispatchEvent(new CustomEvent('inknote-goto', { detail: { line, index: -1, focusEditor: false } }))
+        if (line >= 0) window.dispatchEvent(new CustomEvent('inknote-goto', { detail: { line, index: -1, focusEditor: false, noteId: id } }))
       }, 250)
     }
     return true
