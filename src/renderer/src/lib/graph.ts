@@ -97,10 +97,8 @@ export function buildGraph(notes: Note[], mode: GraphMode, focus: string | null,
 }
 
 const CELL = 140
-const REPULSION = 2600
-const SPRING = 0.05
-const LENGTH = 80
-const GRAVITY = 0.012
+/** Lực của mô phỏng; chỉnh được trong bảng Graph settings */
+export const FORCES = { repulsion: 2600, spring: 0.05, length: 80, gravity: 0.012 }
 const DAMPING = 0.82
 
 /** Một bước mô phỏng; alpha giảm dần về 0 thì đồ thị đứng yên */
@@ -131,7 +129,7 @@ export function tick(graph: Graph, alpha: number): void {
             d2 = x * x + y * y
           }
           if (d2 > CELL * CELL * 2) continue
-          const f = (REPULSION / d2) * alpha
+          const f = (FORCES.repulsion / d2) * alpha
           const d = Math.sqrt(d2)
           a.vx += (x / d) * f
           a.vy += (y / d) * f
@@ -145,15 +143,15 @@ export function tick(graph: Graph, alpha: number): void {
     const x = b.x - a.x
     const y = b.y - a.y
     const d = Math.sqrt(x * x + y * y) || 1
-    const f = (d - LENGTH) * SPRING * alpha
+    const f = (d - FORCES.length) * FORCES.spring * alpha
     a.vx += (x / d) * f
     a.vy += (y / d) * f
     b.vx -= (x / d) * f
     b.vy -= (y / d) * f
   }
   for (const n of nodes) {
-    n.vx -= n.x * GRAVITY * alpha
-    n.vy -= n.y * GRAVITY * alpha
+    n.vx -= n.x * FORCES.gravity * alpha
+    n.vy -= n.y * FORCES.gravity * alpha
     if (n.fixed) {
       n.vx = 0
       n.vy = 0
@@ -174,3 +172,57 @@ export function openGraph(mode: GraphMode = 'all', focus: string | null = null):
 }
 export const closeGraph = (): void => useGraph.setState({ open: false })
 export const isGraphOpen = (): boolean => useGraph.getState().open
+
+// ── Cài đặt Graph (giống Obsidian): nhóm màu theo câu tìm, lực đẩy, độ dài cạnh, cỡ nút ──
+export interface GraphGroup {
+  query: string
+  color: string
+}
+export interface GraphSettings {
+  /** Hệ số lực đẩy giữa các nút (1 = mặc định) */
+  repel: number
+  /** Độ dài cạnh mong muốn */
+  length: number
+  /** Hệ số lực kéo về giữa (1 = mặc định) */
+  center: number
+  /** Hệ số cỡ nút */
+  size: number
+  /** Nhãn: auto = khi phóng to / nút nhiều link, always, hover */
+  labels: 'auto' | 'always' | 'hover'
+  groups: GraphGroup[]
+}
+const GRAPH_KEY = 'inknote:graph-settings'
+const GRAPH_DEFAULTS: GraphSettings = { repel: 1, length: 80, center: 1, size: 1, labels: 'auto', groups: [] }
+function readGraphSettings(): GraphSettings {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GRAPH_KEY) ?? '{}') as Partial<GraphSettings>
+    const num = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && v >= lo && v <= hi ? v : d)
+    return {
+      repel: num(raw.repel, 0.1, 5, 1),
+      length: num(raw.length, 20, 300, 80),
+      center: num(raw.center, 0, 5, 1),
+      size: num(raw.size, 0.4, 3, 1),
+      labels: raw.labels === 'always' || raw.labels === 'hover' ? raw.labels : 'auto',
+      groups: Array.isArray(raw.groups) ? raw.groups.filter((g): g is GraphGroup => !!g && typeof g.query === 'string' && /^#[0-9a-f]{6}$/i.test(g.color)) : []
+    }
+  } catch {
+    return GRAPH_DEFAULTS
+  }
+}
+export const useGraphSettings = create<GraphSettings>(readGraphSettings)
+function applyForces(s: GraphSettings): void {
+  FORCES.repulsion = 2600 * s.repel
+  FORCES.length = s.length
+  FORCES.gravity = 0.012 * s.center
+}
+applyForces(useGraphSettings.getState())
+useGraphSettings.subscribe((s) => {
+  applyForces(s)
+  try {
+    localStorage.setItem(GRAPH_KEY, JSON.stringify(s))
+  } catch {
+    // chỉ là tiện ích
+  }
+  window.dispatchEvent(new Event('inknote-graph-settings'))
+})
+export const resetGraphSettings = (): void => useGraphSettings.setState({ ...GRAPH_DEFAULTS, groups: useGraphSettings.getState().groups })

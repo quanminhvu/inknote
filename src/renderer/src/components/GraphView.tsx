@@ -1,3 +1,6 @@
+import { SlidersHorizontal } from 'lucide-react'
+import { matchesQuery, parseQuery } from '@/lib/search'
+import { resetGraphSettings, useGraphSettings, type GraphGroup, type GraphSettings } from '@/lib/graph'
 import { addBookmark } from '@/lib/bookmarks'
 import { Bookmark } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -33,7 +36,7 @@ function themeColors(): Record<'ink' | 'ink2' | 'ink3' | 'line' | 'accent' | 'bg
   }
 }
 
-const radius = (degree: number): number => 3.5 + Math.sqrt(degree) * 1.8
+const radius = (degree: number): number => (3.5 + Math.sqrt(degree) * 1.8) * useGraphSettings.getState().size
 
 function GraphPanel(): React.JSX.Element {
   const mode = useGraph((s) => s.mode)
@@ -41,6 +44,7 @@ function GraphPanel(): React.JSX.Element {
   const notes = useStore((s) => s.notes)
   const selected = useStore((s) => s.selectedNoteId)
   const [orphans, setOrphans] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const center = focus ?? selected
@@ -82,6 +86,25 @@ function GraphPanel(): React.JSX.Element {
     let height = 0
     const { nodes, edges, adjacent } = graph
     const centerIndex = nodes.findIndex((n) => n.id === center)
+
+    // Nhóm màu: nút lấy màu của nhóm đầu tiên mà ghi chú khớp câu tìm
+    let groupColor: (string | null)[] = []
+    const computeGroups = (): void => {
+      const st = useStore.getState()
+      const groups = useGraphSettings.getState().groups.filter((g) => g.query.trim()).map((g) => ({ terms: parseQuery(g.query), color: g.color }))
+      groupColor = nodes.map((n) => {
+        const note = st.notes[n.id]
+        if (!note || !groups.length) return null
+        return groups.find((g) => matchesQuery(note, g.terms, { books: st.books, tags: st.tags }))?.color ?? null
+      })
+    }
+    computeGroups()
+    const onSettings = (): void => {
+      computeGroups()
+      alpha = Math.max(alpha, 0.5)
+      schedule()
+    }
+    window.addEventListener('inknote-graph-settings', onSettings)
 
     // Chạy trước một đoạn mô phỏng để lần vẽ đầu đã gần ổn định
     for (let i = 0; i < 160 && alpha > 0.05; i++) {
@@ -141,7 +164,7 @@ function GraphPanel(): React.JSX.Element {
         if (x < -40 || y < -40 || x > width + 40 || y > height + 40) return
         const near = i === hover || focusSet?.has(i)
         ctx.globalAlpha = hover >= 0 && !near ? 0.3 : 1
-        ctx.fillStyle = i === hover || i === centerIndex ? colors.accent : near ? colors.ink2 : colors.ink3
+        ctx.fillStyle = i === hover || i === centerIndex ? colors.accent : groupColor[i] ?? (near ? colors.ink2 : colors.ink3)
         ctx.beginPath()
         ctx.arc(x, y, radius(n.degree) * Math.max(0.7, Math.min(1.4, view.k)), 0, Math.PI * 2)
         ctx.fill()
@@ -151,7 +174,8 @@ function GraphPanel(): React.JSX.Element {
       ctx.textBaseline = 'top'
       nodes.forEach((n, i) => {
         const near = i === hover || focusSet?.has(i)
-        const show = view.k > 1.15 || near || i === centerIndex || (hover < 0 && n.degree >= bigDegree && n.degree > 1)
+        const labels = useGraphSettings.getState().labels
+        const show = labels === 'always' || near || i === centerIndex || (labels === 'auto' && (view.k > 1.15 || (hover < 0 && n.degree >= bigDegree && n.degree > 1)))
         if (!show) return
         const x = n.x * view.k + view.x
         const y = n.y * view.k + view.y + radius(n.degree) * Math.max(0.7, Math.min(1.4, view.k)) + 4
@@ -295,6 +319,7 @@ function GraphPanel(): React.JSX.Element {
       canvas.removeEventListener('mouseleave', onLeave)
       window.removeEventListener('inknote-theme', onTheme)
       host.removeEventListener('inknote-graph-fit', recenter)
+      window.removeEventListener('inknote-graph-settings', onSettings)
     }
   }, [graph, center])
 
@@ -324,6 +349,9 @@ function GraphPanel(): React.JSX.Element {
             {graph.nodes.length} {graph.nodes.length === 1 ? 'note' : 'notes'} · {linkCount} {linkCount === 1 ? 'link' : 'links'}
           </span>
           <span className="flex-1" />
+          <button className={cx('icon-btn', showSettings && 'on')} title="Graph settings: groups and forces" onClick={() => setShowSettings((v) => !v)}>
+            <SlidersHorizontal size={15} />
+          </button>
           <button
             className="icon-btn"
             title="Bookmark this graph"
@@ -346,8 +374,59 @@ function GraphPanel(): React.JSX.Element {
           <canvas ref={canvasRef} />
           {graph.nodes.length === 0 && <p className="graph-empty">No links yet. Type [[ in a note to link it to another note.</p>}
           {graph.nodes.length > 0 && <p className="graph-hint">Click a note to open it · drag to move · scroll to zoom</p>}
+          {showSettings && <GraphSettingsPanel />}
         </div>
       </div>
+    </div>
+  )
+}
+
+const GROUP_COLORS = ['#e5484d', '#f08c1a', '#e2b714', '#2fb457', '#1ba7c9', '#2f6fe4', '#9b59d0', '#e5487e']
+
+/** Bảng cài đặt Graph: nhóm màu theo câu tìm, lực đẩy, độ dài cạnh, lực kéo về giữa, cỡ nút, nhãn */
+function GraphSettingsPanel(): React.JSX.Element {
+  const st = useGraphSettings()
+  const set = (patch: Partial<GraphSettings>): void => useGraphSettings.setState(patch)
+  const setGroup = (i: number, patch: Partial<GraphGroup>): void => set({ groups: st.groups.map((g, k) => (k === i ? { ...g, ...patch } : g)) })
+  const slider = (label: string, key: 'repel' | 'length' | 'center' | 'size', min: number, max: number, step: number): React.JSX.Element => (
+    <label className="graph-slider">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={st[key]} onChange={(e) => set({ [key]: Number(e.target.value) })} />
+    </label>
+  )
+  return (
+    <div className="graph-settings" onMouseDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="graph-settings-title">Groups</div>
+      <p className="graph-settings-hint">Color notes that match a search, like tag:laboro, book:Work or [client:Acme]. The first matching group wins.</p>
+      {st.groups.map((g, i) => (
+        <div key={i} className="graph-group">
+          <input className="graph-group-color" type="color" value={g.color} onChange={(e) => setGroup(i, { color: e.target.value })} title="Color" />
+          <input className="graph-group-query" value={g.query} placeholder="tag:work" onChange={(e) => setGroup(i, { query: e.target.value })} />
+          <button className="icon-btn small" title="Remove group" onClick={() => set({ groups: st.groups.filter((_, k) => k !== i) })}>
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+      <button className="text-btn" onClick={() => set({ groups: [...st.groups, { query: '', color: GROUP_COLORS[st.groups.length % GROUP_COLORS.length] }] })}>
+        + New group
+      </button>
+      <div className="graph-settings-title">Display</div>
+      {slider('Node size', 'size', 0.4, 3, 0.1)}
+      <label className="graph-slider">
+        <span>Labels</span>
+        <select className="settings-select" value={st.labels} onChange={(e) => set({ labels: e.target.value as GraphSettings['labels'] })}>
+          <option value="auto">When zoomed in</option>
+          <option value="always">Always</option>
+          <option value="hover">On hover only</option>
+        </select>
+      </label>
+      <div className="graph-settings-title">Forces</div>
+      {slider('Repel force', 'repel', 0.1, 5, 0.1)}
+      {slider('Link distance', 'length', 20, 300, 5)}
+      {slider('Center force', 'center', 0, 5, 0.1)}
+      <button className="text-btn" onClick={resetGraphSettings}>
+        Reset forces and display
+      </button>
     </div>
   )
 }
