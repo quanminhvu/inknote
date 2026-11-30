@@ -11,6 +11,7 @@ import { followNoteLink, isNoteLink, noteLinkCompletions } from '@/lib/noteLinks
 import { noteLinkHover } from '@/lib/noteHover'
 import { setCursor, setSelectionText } from '@/lib/noteStats'
 import { livePreview } from '@/lib/livePreview'
+import { outliner } from '@/lib/outliner'
 import { htmlToMarkdown } from '@/lib/pasteHtml'
 import { dateCompletions, dueCompletions, dueDateHighlight } from '@/lib/dueDates'
 import { editorSpot, saveEditorSpot } from '@/lib/viewMemory'
@@ -254,6 +255,7 @@ export function MarkdownEditor({ value, readOnly = false, onChange, docId, live 
           noteLinkHover,
           timestampHover,
           filePathLinks,
+          outliner,
           secretGuard(() => {
             if (docId && useStore.getState().notes[docId]) openLockDialog(docId)
           }),
