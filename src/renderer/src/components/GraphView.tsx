@@ -1,3 +1,5 @@
+import { addBookmark } from '@/lib/bookmarks'
+import { Bookmark } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair, X } from 'lucide-react'
 import { buildGraph, closeGraph, noteLinks, tick, useGraph } from '@/lib/graph'
@@ -322,6 +324,17 @@ function GraphPanel(): React.JSX.Element {
             {graph.nodes.length} {graph.nodes.length === 1 ? 'note' : 'notes'} · {linkCount} {linkCount === 1 ? 'link' : 'links'}
           </span>
           <span className="flex-1" />
+          <button
+            className="icon-btn"
+            title="Bookmark this graph"
+            onClick={() => {
+              const target = mode === 'local' && center ? center : ''
+              const title = target ? useStore.getState().notes[target]?.title || 'Untitled' : ''
+              addBookmark('graph', target, target ? `Graph · ${title}` : 'Graph · All notes')
+            }}
+          >
+            <Bookmark size={15} />
+          </button>
           <button className="icon-btn" title="Fit to view" onClick={() => hostRef.current?.dispatchEvent(new Event('inknote-graph-fit'))}>
             <Crosshair size={16} />
           </button>

@@ -23,7 +23,8 @@ import { BookIcon, openIconPicker } from './BookIcon'
 import { openMenu } from './ContextMenu'
 import { StatusIcon } from './StatusIcon'
 import { Bookmark as BookmarkIcon, Hash, Search as SearchIcon } from 'lucide-react'
-import { addBookmark, openBookmark, placeBookmark, removeBookmark, renameBookmark, sortedBookmarks, useBookmarks } from '@/lib/bookmarks'
+import { addBookmark, bookmarkGroups, openBookmark, placeBookmark, removeBookmark, renameBookmark, renameBookmarkGroup, setBookmarkGroup, sortedBookmarks, useBookmarks } from '@/lib/bookmarks'
+import type { Bookmark } from '@/lib/types'
 
 export const NOTE_MIME = 'application/x-inknote-note'
 
@@ -770,6 +771,95 @@ function BookmarksSection({ collapsed, onToggle }: { collapsed: boolean; onToggl
       if (id && notes[id]) addBookmark('note', id, notes[id].title)
     }
   }
+  const groups = bookmarkGroups(items)
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('inknote:bookmark-groups') ?? '{}') as Record<string, boolean>
+    } catch {
+      return {}
+    }
+  })
+  const toggleGroup = (g: string): void =>
+    setClosedGroups((c) => {
+      const next = { ...c, [g]: !c[g] }
+      try {
+        localStorage.setItem('inknote:bookmark-groups', JSON.stringify(next))
+      } catch {
+        // chỉ là tiện ích
+      }
+      return next
+    })
+  const [overGroup, setOverGroup] = useState<string | null>(null)
+
+  const renderRow = (b: Bookmark, pad: number): React.JSX.Element => {
+          const note = b.kind === 'note' || b.kind === 'heading' || (b.kind === 'graph' && b.target) ? notes[b.target] : undefined
+          const gone = (b.kind === 'note' || b.kind === 'heading' || (b.kind === 'graph' && !!b.target)) && (!note || note.trashed)
+          const icon = b.kind === 'graph' ? <Waypoints size={15} /> : b.kind === 'search' ? <SearchIcon size={15} /> : b.kind === 'heading' ? <Hash size={15} /> : <BookmarkIcon size={15} />
+          const active = b.kind === 'note' && selectedNoteId === b.target
+          return (
+            <div
+              key={b._id}
+              className={cx('side-row', 'bookmark-row', active && 'selected', gone && 'gone', over?.id === b._id && `drop-${over.where}`)}
+              style={{ paddingLeft: pad }}
+              title={b.kind === 'graph' ? b.label : b.kind === 'search' ? `Search: ${b.target}` : b.kind === 'heading' ? `${note?.title || 'Untitled'} › ${b.heading}` : note?.title || 'Missing note'}
+              draggable={renaming !== b._id}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(BOOKMARK_MIME, b._id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(BOOKMARK_MIME)) return
+                e.preventDefault()
+                const r = e.currentTarget.getBoundingClientRect()
+                setOver({ id: b._id, where: e.clientY < r.top + r.height / 2 ? 'before' : 'after' })
+              }}
+              onDragLeave={() => setOver(null)}
+              onDrop={(e) => {
+                const id = e.dataTransfer.getData(BOOKMARK_MIME)
+                if (id && over) {
+                  placeBookmark(id, b._id, over.where)
+                  // Thả cạnh một bookmark trong nhóm khác: chuyển sang nhóm đó
+                  if ((useBookmarks.getState().items[id]?.group ?? null) !== (b.group ?? null)) setBookmarkGroup(id, b.group ?? null)
+                }
+                setOver(null)
+              }}
+              onClick={() => !renaming?.endsWith(b._id) && openBookmark(b)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                openMenu(e, [
+                  { label: 'Open', onClick: () => openBookmark(b) },
+                  ...groups.filter((g) => g !== b.group).map((g) => ({ label: `Move to “${g}”`, onClick: () => setBookmarkGroup(b._id, g) })),
+                  { label: 'New Group…', onClick: () => setRenaming(`newgroup:${b._id}`) },
+                  ...(b.group ? [{ label: 'Remove from Group', onClick: () => setBookmarkGroup(b._id, null) }] : []),
+                  { label: 'Rename…', icon: <Pencil size={14} />, onClick: () => setRenaming(b._id) },
+                  { label: 'Remove from Bookmarks', icon: <X size={14} />, onClick: () => removeBookmark(b._id) }
+                ])
+              }}
+            >
+              <span className="side-icon">{icon}</span>
+              {renaming === `newgroup:${b._id}` ? (
+                <NameInput
+                  initial=""
+                  onDone={(name) => {
+                    if (name) setBookmarkGroup(b._id, name)
+                    setRenaming(null)
+                  }}
+                />
+              ) : renaming === b._id ? (
+                <NameInput
+                  initial={b.label}
+                  onDone={(name) => {
+                    if (name) renameBookmark(b._id, name)
+                    setRenaming(null)
+                  }}
+                />
+              ) : (
+                <span className="side-label">{b.label}</span>
+              )}
+            </div>
+          )
+  }
+
   if (!list.length) {
     // Chưa có gì: chỉ hiện khi đang kéo ghi chú, để thả vào
     return (
@@ -787,60 +877,55 @@ function BookmarksSection({ collapsed, onToggle }: { collapsed: boolean; onToggl
           <ChevronDown size={12} className={cx('side-heading-chevron', collapsed && 'collapsed')} />
         </button>
       </div>
-      {!collapsed &&
-        list.map((b) => {
-          const note = b.kind !== 'search' ? notes[b.target] : undefined
-          const gone = b.kind !== 'search' && (!note || note.trashed)
-          const icon = b.kind === 'search' ? <SearchIcon size={15} /> : b.kind === 'heading' ? <Hash size={15} /> : <BookmarkIcon size={15} />
-          const active = b.kind === 'note' && selectedNoteId === b.target
-          return (
-            <div
-              key={b._id}
-              className={cx('side-row', 'bookmark-row', active && 'selected', gone && 'gone', over?.id === b._id && `drop-${over.where}`)}
-              style={{ paddingLeft: 10 }}
-              title={b.kind === 'search' ? `Search: ${b.target}` : b.kind === 'heading' ? `${note?.title || 'Untitled'} › ${b.heading}` : note?.title || 'Missing note'}
-              draggable={renaming !== b._id}
-              onDragStart={(e) => {
-                e.dataTransfer.setData(BOOKMARK_MIME, b._id)
-                e.dataTransfer.effectAllowed = 'move'
-              }}
-              onDragOver={(e) => {
-                if (!e.dataTransfer.types.includes(BOOKMARK_MIME)) return
-                e.preventDefault()
-                const r = e.currentTarget.getBoundingClientRect()
-                setOver({ id: b._id, where: e.clientY < r.top + r.height / 2 ? 'before' : 'after' })
-              }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => {
-                const id = e.dataTransfer.getData(BOOKMARK_MIME)
-                if (id && over) placeBookmark(id, b._id, over.where)
-                setOver(null)
-              }}
-              onClick={() => renaming !== b._id && openBookmark(b)}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                openMenu(e, [
-                  { label: 'Open', onClick: () => openBookmark(b) },
-                  { label: 'Rename…', icon: <Pencil size={14} />, onClick: () => setRenaming(b._id) },
-                  { label: 'Remove from Bookmarks', icon: <X size={14} />, onClick: () => removeBookmark(b._id) }
-                ])
-              }}
-            >
-              <span className="side-icon">{icon}</span>
-              {renaming === b._id ? (
-                <NameInput
-                  initial={b.label}
-                  onDone={(name) => {
-                    if (name) renameBookmark(b._id, name)
-                    setRenaming(null)
+      {!collapsed && (
+        <>
+          {list.filter((b) => !b.group).map((b) => renderRow(b, 10))}
+          {groups.map((g) => {
+            const shut = !!closedGroups[g]
+            return (
+              <div key={`group:${g}`}>
+                <div
+                  className={cx('side-row', 'bookmark-group', overGroup === g && 'drop-over')}
+                  style={{ paddingLeft: 10 }}
+                  onClick={() => toggleGroup(g)}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes(BOOKMARK_MIME)) return
+                    e.preventDefault()
+                    setOverGroup(g)
                   }}
-                />
-              ) : (
-                <span className="side-label">{b.label}</span>
-              )}
-            </div>
-          )
-        })}
+                  onDragLeave={() => setOverGroup(null)}
+                  onDrop={(e) => {
+                    setOverGroup(null)
+                    const id = e.dataTransfer.getData(BOOKMARK_MIME)
+                    if (id) setBookmarkGroup(id, g)
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    openMenu(e, [
+                      { label: 'Rename Group…', icon: <Pencil size={14} />, onClick: () => setRenaming(`group:${g}`) },
+                      { label: 'Ungroup', onClick: () => renameBookmarkGroup(g, null) }
+                    ])
+                  }}
+                >
+                  <span className="side-icon">{shut ? <ChevronRight size={13} /> : <ChevronDown size={13} />}</span>
+                  {renaming === `group:${g}` ? (
+                    <NameInput
+                      initial={g}
+                      onDone={(name) => {
+                        if (name && name !== g) renameBookmarkGroup(g, name)
+                        setRenaming(null)
+                      }}
+                    />
+                  ) : (
+                    <span className="side-label">{g}</span>
+                  )}
+                </div>
+                {!shut && list.filter((b) => b.group === g).map((b) => renderRow(b, 24))}
+              </div>
+            )
+          })}
+        </>
+      )}
     </>
   )
 }

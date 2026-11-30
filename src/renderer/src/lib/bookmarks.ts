@@ -3,6 +3,7 @@ import { db, putDoc, removeDoc } from './db'
 import type { Bookmark } from './types'
 import { useStore } from './store'
 import { gotoHeading, headingsOf } from './outline'
+import { openGraph } from './graph'
 
 // Bookmarks: ghim ghi chú, một heading trong ghi chú, hoặc một câu tìm kiếm lên sidebar.
 // Lưu trong cơ sở dữ liệu như ghi chú (có trong backup), thứ tự theo `order`.
@@ -85,6 +86,21 @@ export function removeBookmark(id: string): void {
   void removeDoc(id)
 }
 
+/** Đưa bookmark vào nhóm (null = bỏ khỏi nhóm) */
+export function setBookmarkGroup(id: string, group: string | null): void {
+  const b = useBookmarks.getState().items[id]
+  if (!b) return
+  const { group: _old, ...rest } = b
+  put({ ...rest, ...(group?.trim() ? { group: group.trim().slice(0, 80) } : {}), updatedAt: Date.now() })
+}
+
+/** Đổi tên nhóm (newName rỗng = bỏ nhóm, các bookmark ra ngoài) */
+export function renameBookmarkGroup(name: string, newName: string | null): void {
+  for (const b of Object.values(useBookmarks.getState().items)) if (b.group === name) setBookmarkGroup(b._id, newName)
+}
+
+export const bookmarkGroups = (items: Record<string, Bookmark>): string[] => [...new Set(sortedBookmarks(items).map((b) => b.group).filter((g): g is string => !!g))]
+
 export function renameBookmark(id: string, label: string): void {
   const b = useBookmarks.getState().items[id]
   if (b && label.trim()) put({ ...b, label: label.trim(), updatedAt: Date.now() })
@@ -107,6 +123,14 @@ export function placeBookmark(id: string, targetId: string, where: 'before' | 'a
 /** Mở bookmark: ghi chú, nhảy tới heading, hoặc chạy lại câu tìm */
 export function openBookmark(b: Bookmark): void {
   const s = useStore.getState()
+  if (b.kind === 'graph') {
+    if (b.target && !s.notes[b.target]) {
+      s.showNotice('The note at the center of this graph is no longer here.', 'error')
+      return
+    }
+    openGraph(b.target ? 'local' : 'all', b.target || null)
+    return
+  }
   if (b.kind === 'search') {
     s.select({ kind: 'all' })
     s.setQuery(b.target)

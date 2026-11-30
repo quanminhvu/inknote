@@ -89,9 +89,11 @@ export interface FileDoc {
 export interface Bookmark {
   _id: string // "bookmark:<id>"
   type: 'bookmark'
-  kind: 'note' | 'heading' | 'search'
-  /** note / heading: id ghi chú; search: câu tìm */
+  kind: 'note' | 'heading' | 'search' | 'graph'
+  /** note / heading: id ghi chú; search: câu tìm; graph: id ghi chú ở giữa ('' = mọi ghi chú) */
   target: string
+  /** Nhóm trong Bookmarks (không có = không thuộc nhóm nào) */
+  group?: string
   /** heading: chữ của heading */
   heading?: string
   label: string

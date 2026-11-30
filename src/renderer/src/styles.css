@@ -9384,3 +9384,10 @@ button.prop-key:hover:not(:disabled) {
   font-size: 12px;
   color: var(--danger, #e5484d);
 }
+.bookmark-group .side-label {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.bookmark-group .side-icon {
+  color: var(--ink-3);
+}
