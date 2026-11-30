@@ -1,3 +1,4 @@
+import { isCanvas, parseCanvas } from './canvas'
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ')
 }
@@ -19,6 +20,11 @@ export function relativeTime(timestamp: number, now = Date.now()): string {
 
 /** Một đoạn trích văn bản thuần của ghi chú, bỏ ký hiệu Markdown. */
 export function snippet(body: string, max = 140): string {
+  // Canvas: lấy chữ trên các thẻ và tên nhóm, không hiện JSON
+  if (isCanvas(body)) {
+    const d = parseCanvas(body)
+    body = d.nodes.map((n) => n.text ?? n.label ?? n.url ?? '').filter(Boolean).join('\n') || 'Empty canvas'
+  }
   // Bỏ front matter (ví dụ `view: kanban`) ở đầu ghi chú
   body = body.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, '')
   // Mã đoạn ^abc123 ở cuối dòng (link tới đoạn)

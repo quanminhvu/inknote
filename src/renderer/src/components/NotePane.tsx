@@ -10,6 +10,8 @@ import { ArrowDownAZ, ArrowLeft, ArrowRight, Binary, Braces, CaseSensitive, Cloc
 import { toggleOutline, useOutline } from '@/lib/outline'
 import { HeadingRail, Outline } from './Outline'
 import { PropertiesPanel } from './PropertiesPanel'
+import { CanvasBoard } from './CanvasBoard'
+import { isCanvas } from '@/lib/canvas'
 import { NoteTabs } from './NoteTabs'
 import { useStore } from '@/lib/store'
 import { toggleTask } from '@/lib/markdown'
@@ -229,6 +231,7 @@ export function NotePane(): React.JSX.Element {
   const sealed = !!note.locked && revealEpoch === undefined
   const mode: ViewMode = readOnly ? 'preview' : viewMode
   const kanban = isKanban(note.body)
+  const canvas = isCanvas(note.body)
 
   return (
     <main className="notepane">
@@ -328,7 +331,7 @@ export function NotePane(): React.JSX.Element {
 
       </div>
 
-      {!sealed && !kanban && <PropertiesPanel noteId={note._id} body={note.body} readOnly={readOnly} />}
+      {!sealed && !kanban && !canvas && <PropertiesPanel noteId={note._id} body={note.body} readOnly={readOnly} />}
 
       {!readOnly && !sealed && !note.title && !note.body && (
         <div className="template-hint">
@@ -344,6 +347,9 @@ export function NotePane(): React.JSX.Element {
       ) : (
       <>
       <div className="note-main" ref={mainRef}>
+      {canvas ? (
+        <CanvasBoard key={note._id} body={note.body} onChange={readOnly ? undefined : (body) => updateNote(note._id, { body })} />
+      ) : (
       <div ref={bodyRef} style={{ '--editor-split': `${Math.max(20, Math.min(80, split))}%` } as CSSProperties} className={cx('note-body', `mode-${mode}`)} onContextMenu={selectionMenu}>
         {mode !== 'preview' && (
           <div className="note-editor">
@@ -374,11 +380,12 @@ export function NotePane(): React.JSX.Element {
           </div>
         )}
       </div>
+      )}
       {/* "On this page": dựng sẵn, ẩn ngoài mép phải; mở ra chỉ là trượt vào (không dựng lại, không giật) */}
-      <div className={cx('outline-dock', outlineOpen && 'open')} aria-hidden={!outlineOpen}>
+      {!canvas && <div className={cx('outline-dock', outlineOpen && 'open')} aria-hidden={!outlineOpen}>
         <Outline body={note.body} scope={mainRef} preferPreview={mode === 'preview'} noteId={note._id} paused={!outlineOpen} />
-      </div>
-      {!outlineOpen && !kanban && <HeadingRail body={note.body} scope={mainRef} preferPreview={mode === 'preview'} />}
+      </div>}
+      {!outlineOpen && !kanban && !canvas && <HeadingRail body={note.body} scope={mainRef} preferPreview={mode === 'preview'} />}
       </div>
       {!readOnly && !note.locked && <Backlinks key={note._id} noteId={note._id} />}
       </>

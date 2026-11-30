@@ -1,3 +1,4 @@
+import { NEW_CANVAS } from '@/lib/canvas'
 import { openWebViewer } from './SidePane'
 import { linkToBlockAt } from '@/lib/blocks'
 import { noteLinkUrl } from '@/lib/noteLinks'
@@ -268,6 +269,10 @@ function commandItems(): Item[] {
   })
   const items: Item[] = [
     cmd('new-note', 'New Note', () => s.createNote(), `${mod()}N`, 'create add'),
+    cmd('new-canvas', 'New Canvas', () => {
+      const id = s.createNote()
+      useStore.getState().updateNote(id, { title: 'Untitled Canvas', body: NEW_CANVAS })
+    }, undefined, 'whiteboard board diagram mind map cards infinite obsidian'),
     ...(noteWindowId ? [] : [cmd('today', "Open Today's Note", () => openTodayNote(), `${mod()}${shift()}T`, 'daily journal log date')]),
     ...(tabsEnabled() ? [
       cmd('reopen-tab', 'Reopen Closed Tab', () => {
