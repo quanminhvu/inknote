@@ -6,6 +6,7 @@ import { useStore } from './store'
 import type { Note } from './types'
 import { relativeTime } from './util'
 import { targetLine } from './blocks'
+import { aliasesOf } from './properties'
 
 // Liên kết nội bộ dạng [Tiêu đề](inknote://note/<hex>). Id trong DB là "note:<hex>",
 // nhưng dấu ":" không hợp trong URL nên chỉ giữ phần sau.
@@ -55,21 +56,31 @@ export function noteLinkCompletions(context: CompletionContext): CompletionResul
   const s = useStore.getState()
   const currentId = s.selectedNoteId
 
+  // Khớp theo tiêu đề, hoặc theo tên gọi khác (aliases) nếu khớp tốt hơn
   const ranked = Object.values(s.notes)
     .filter((n) => !n.trashed && n._id !== currentId)
-    .map((n) => ({ note: n, m: trimmed ? fuzzyMatch(trimmed, n.title || 'Untitled') : { score: 0, indices: [] } }))
-    .filter((x): x is { note: Note; m: FuzzyMatch } => !!x.m)
+    .map((n) => {
+      if (!trimmed) return { note: n, m: { score: 0, indices: [] } as FuzzyMatch, alias: undefined as string | undefined }
+      let best: { m: FuzzyMatch | null; alias?: string } = { m: fuzzyMatch(trimmed, n.title || 'Untitled') }
+      for (const a of aliasesOf(n.body)) {
+        const m = fuzzyMatch(trimmed, a)
+        if (m && (!best.m || m.score > best.m.score)) best = { m, alias: a }
+      }
+      return { note: n, m: best.m, alias: best.alias }
+    })
+    .filter((x): x is { note: Note; m: FuzzyMatch; alias: string | undefined } => !!x.m)
     .sort((a, b) => b.m.score - a.m.score || b.note.updatedAt - a.note.updatedAt)
     .slice(0, 50)
 
-  const options: Completion[] = ranked.map(({ note }) => ({
-    label: note.title || 'Untitled',
+  const options: Completion[] = ranked.map(({ note, alias }) => ({
+    label: alias ? `${alias} → ${note.title || 'Untitled'}` : note.title || 'Untitled',
     detail: `${s.books[note.bookId]?.name ?? ''} · ${relativeTime(note.updatedAt)}`,
     type: 'text',
-    apply: (view, _completion, from, to) => insertLink(view, from - 2, to, note._id, note.title)
+    // Chọn theo tên gọi khác: chữ của link là tên đó
+    apply: (view, _completion, from, to) => insertLink(view, from - 2, to, note._id, alias ?? note.title)
   }))
 
-  const exists = Object.values(s.notes).some((n) => !n.trashed && n.title.trim().toLowerCase() === trimmed.toLowerCase())
+  const exists = Object.values(s.notes).some((n) => !n.trashed && (n.title.trim().toLowerCase() === trimmed.toLowerCase() || aliasesOf(n.body).some((a) => a.toLowerCase() === trimmed.toLowerCase())))
   if (trimmed && !exists) {
     options.push({
       label: `Create note “${trimmed}”`,

@@ -159,3 +159,13 @@ export function propText(v: PropValue | undefined): string {
   if (Array.isArray(v)) return v.join(', ')
   return String(v)
 }
+
+/** Tên gọi khác của ghi chú (thuộc tính `aliases` hoặc `alias`: danh sách hoặc chữ, phân cách bằng dấu phẩy) */
+export function aliasesOf(body: string): string[] {
+  if (!body.startsWith('---')) return []
+  const p = readProps(body)
+  if (!p) return []
+  const v = p.aliases ?? p.alias ?? p.Aliases
+  const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []
+  return [...new Set(list.map((x) => String(x).trim()).filter(Boolean))]
+}

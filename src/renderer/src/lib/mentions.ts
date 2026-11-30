@@ -1,6 +1,7 @@
 import { linkedNoteIds } from './markdown'
 import { noteLinkUrl } from './noteLinks'
 import type { Note } from './types'
+import { aliasesOf } from './properties'
 
 /** Tiêu đề quá ngắn thì nhắc tới ở đâu cũng khớp, dễ nhiễu */
 const MIN_TITLE = 3
@@ -63,11 +64,14 @@ export interface MentionGroup {
 
 /** Ghi chú khác có nhắc tới ghi chú này mà chưa link tới nó */
 export function unlinkedMentions(notes: Note[], target: Note, linksOf: (n: Note) => Set<string> = (n) => linkedNoteIds(n.body)): MentionGroup[] {
-  if ([...target.title.trim()].length < MIN_TITLE) return []
+  // Tiêu đề và các tên gọi khác (aliases)
+  const names = [target.title, ...aliasesOf(target.body)].filter((t) => [...t.trim()].length >= MIN_TITLE)
+  if (!names.length) return []
   const out: MentionGroup[] = []
   for (const note of notes) {
     if (note.trashed || note._id === target._id) continue
-    const mentions = findMentions(note.body, target.title)
+    const seen = new Set<number>()
+    const mentions = names.flatMap((name) => findMentions(note.body, name)).filter((m) => !seen.has(m.index) && seen.add(m.index)).sort((a, b) => a.index - b.index)
     if (mentions.length && !linksOf(note).has(target._id)) out.push({ note, mentions })
   }
   return out.sort((a, b) => b.note.updatedAt - a.note.updatedAt)
