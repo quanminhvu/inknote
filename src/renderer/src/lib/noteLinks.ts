@@ -5,6 +5,7 @@ import type { FuzzyMatch } from './fuzzy'
 import { useStore } from './store'
 import type { Note } from './types'
 import { relativeTime } from './util'
+import { targetLine } from './blocks'
 
 // Liên kết nội bộ dạng [Tiêu đề](inknote://note/<hex>). Id trong DB là "note:<hex>",
 // nhưng dấu ":" không hợp trong URL nên chỉ giữ phần sau.
@@ -92,7 +93,16 @@ export function followNoteLink(url: string): boolean {
   const id = noteIdFromUrl(url)
   if (!id) return false
   const s = useStore.getState()
-  if (s.openNote(id)) return true
+  if (s.openNote(id)) {
+    // Link tới một đoạn (#^id) hoặc heading (#Tên): nhảy tới đó sau khi ghi chú mở
+    if (url.includes('#')) {
+      setTimeout(() => {
+        const line = targetLine(useStore.getState().notes[id]?.body ?? '', url)
+        if (line >= 0) window.dispatchEvent(new CustomEvent('inknote-goto', { detail: { line, index: -1, focusEditor: false } }))
+      }, 250)
+    }
+    return true
+  }
   s.showNotice('That note no longer exists.', 'error')
   return true
 }

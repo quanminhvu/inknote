@@ -12,6 +12,8 @@ import { previewLinkOut, previewLinkOver } from '@/lib/noteHover'
 import { decorateDueDates } from '@/lib/dueDates'
 import { decorateFilePaths, openCodePath } from '@/lib/filePaths'
 import { PreviewFind } from './PreviewFind'
+import { fillEmbeds } from '@/lib/embeds'
+import { useStore } from '@/lib/store'
 import { mountBases, unmountBases, type BaseRoots } from './baseMount'
 
 interface Props {
@@ -67,7 +69,18 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
     decorateToc(root)
     decorateFolding(root, folded.current)
     mountBases(root, baseRoots.current, selfId)
+    fillEmbeds(root)
   }, [html])
+
+  // Ghi chú được nhúng thay đổi: điền lại phần nhúng
+  useEffect(
+    () =>
+      useStore.subscribe((s, prev) => {
+        const root = rootRef.current
+        if (s.notes !== prev.notes && root?.querySelector('.note-embed')) fillEmbeds(root)
+      }),
+    []
+  )
 
   // Gỡ các bảng base khi bản xem đóng
   useEffect(() => () => unmountBases(baseRoots.current), [])
@@ -90,8 +103,16 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
       const { index, line } = (e as CustomEvent<{ index: number; line: number }>).detail
       const root = rootRef.current
       if (!root?.isConnected) return
-      // Tìm heading theo dòng nguồn; không có thì theo thứ tự heading
-      const target = root.querySelector(`:is(h1, h2, h3, h4, h5, h6)[data-source-line="${line}"]`) ?? root.querySelectorAll('h1, h2, h3, h4, h5, h6')[index]
+      // Tìm heading theo dòng nguồn; không có thì theo thứ tự heading; nhảy tới đoạn (index < 0): khối gần nhất tới dòng đó
+      const nearest = (): Element | undefined => {
+        let best: Element | undefined
+        for (const el of root.querySelectorAll<HTMLElement>('[data-source-line]')) {
+          if (Number(el.dataset.sourceLine) <= line) best = el
+          else break
+        }
+        return best
+      }
+      const target = root.querySelector(`:is(h1, h2, h3, h4, h5, h6)[data-source-line="${line}"]`) ?? (index >= 0 ? root.querySelectorAll('h1, h2, h3, h4, h5, h6')[index] : nearest())
       target?.scrollIntoView({ block: 'start' })
     }
     window.addEventListener('inknote-goto', onGoto)

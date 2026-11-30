@@ -8901,3 +8901,46 @@ button.prop-key:hover:not(:disabled) {
   min-width: 0;
   display: flex;
 }
+
+/* Nhúng ghi chú / đoạn: ![Tiêu đề](inknote://note/…#^id) */
+.note-embed {
+  display: block;
+  margin: 0.6em 0;
+  padding: 6px 14px 4px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.note-embed-head {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.markdown-body .note-embed-head a {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.markdown-body .note-embed-head a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.note-embed-body {
+  display: block;
+}
+.note-embed-body > :first-child {
+  margin-top: 0;
+}
+.note-embed-body > :last-child {
+  margin-bottom: 0.4em;
+}
+.note-embed-error {
+  display: block;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+/* Đoạn vừa được nhảy tới bằng link #^id */
+.markdown-body [id^='^']:target {
+  background: var(--accent-soft);
+}

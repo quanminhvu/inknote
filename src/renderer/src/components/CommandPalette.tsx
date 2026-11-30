@@ -1,3 +1,5 @@
+import { linkToBlockAt } from '@/lib/blocks'
+import { noteLinkUrl } from '@/lib/noteLinks'
 import { baseTemplate } from '@/lib/bases'
 import { startAddProperty } from './PropertiesPanel'
 import { addBookmark, isBookmarked, openRandomNote, toggleNoteBookmark } from '@/lib/bookmarks'
@@ -176,6 +178,11 @@ function noteActionItems(id: string, withTargets = false): Item[] {
   })
   const items: Item[] = [
     ...(note.locked && !note.body ? [] : [cmd('add-property', 'Add Property', () => startAddProperty(id), undefined, 'properties front matter yaml field metadata attribute')]),
+    cmd('block-link', 'Copy Link to This Block', () => copyBlockLink(id, false), undefined, 'paragraph reference anchor ^ obsidian block id'),
+    cmd('block-embed', 'Copy Embed of This Block', () => copyBlockLink(id, true), undefined, 'transclude paragraph reference include quote'),
+    cmd('note-embed', 'Copy Embed of This Note', () => {
+      void navigator.clipboard.writeText(`![${(note.title || 'Untitled').replace(/([[\]\\])/g, '\\$1')}](${noteLinkUrl(id)})`).then(() => s.showNotice('Embed copied. Paste it into another note to show this note there.'))
+    }, undefined, 'transclude include'),
     cmd('insert-base', 'Insert Base (Table of Notes)', () => {
       const book = s.books[note.bookId]?.name
       insertText(baseTemplate(book ? `book:"${book}"` : ''), 'Base')
@@ -739,4 +746,20 @@ function PaletteBody({ mode }: { mode: 'commands' | 'templates' | 'actions' | 't
       </div>
     </div>
   )
+}
+
+/** Thêm mã ^id cho đoạn ở con trỏ và copy link (hoặc cú pháp nhúng) tới nó */
+function copyBlockLink(noteId: string, embed: boolean): void {
+  const s = useStore.getState()
+  const view = getActiveEditor()
+  if (!view || view.state.readOnly) {
+    s.showNotice('Put the cursor on a paragraph in Write or Live view first.')
+    return
+  }
+  const link = linkToBlockAt(view, noteId, embed)
+  if (!link) {
+    s.showNotice('Put the cursor on a paragraph, list item or heading first.')
+    return
+  }
+  void navigator.clipboard.writeText(link).then(() => s.showNotice(embed ? 'Embed copied. Paste it into another note to show this block there.' : 'Link to this block copied.'))
 }

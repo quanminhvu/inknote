@@ -145,6 +145,11 @@ md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
 // Chỉ dùng class hoặc thuộc tính width là số, không bao giờ ghi style tự do.
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const token = tokens[idx]
+  // ![…](inknote://note/…): nhúng ghi chú / mục / đoạn; Preview điền nội dung sau
+  const src = String(token.attrGet('src') ?? '')
+  if (/^(inknote|nibmark):\/\/note\//.test(src)) {
+    return `<span class="note-embed" data-src="${escapeHtml(src)}"></span>`
+  }
   const { alt, size } = parseImageAlt(self.renderInlineAsText(token.children ?? [], options, env))
   token.attrSet('alt', alt)
   token.children = []
@@ -213,6 +218,30 @@ export function fillGithubEmbeds(root: HTMLElement): void {
 }
 
 // Source line anchors for mapping preview blocks back to CodeMirror.
+// Mã đoạn ` ^abc123` cuối đoạn / mục danh sách / heading: ẩn đi, gắn thành id="^abc123" của khối đó
+md.core.ruler.push('block_ids', (state) => {
+  const t = state.tokens
+  for (let i = 0; i < t.length; i++) {
+    const inline = t[i]
+    if (inline.type !== 'inline' || !inline.children?.length) continue
+    const last = inline.children[inline.children.length - 1]
+    if (last.type !== 'text') continue
+    const m = /[ \t]\^([A-Za-z0-9-]{1,32})[ \t]*$/.exec(last.content)
+    if (!m) continue
+    last.content = last.content.slice(0, m.index)
+    inline.content = inline.content.replace(/[ \t]\^[A-Za-z0-9-]{1,32}[ \t]*$/, '')
+    // Khối bao ngoài: mục danh sách nếu có, không thì đoạn / heading ngay trước
+    let open = i - 1
+    for (let k = i - 1; k >= 0 && k >= i - 3; k--) {
+      if (t[k].type === 'list_item_open') {
+        open = k
+        break
+      }
+    }
+    if (t[open]?.nesting === 1) t[open].attrSet('id', `^${m[1]}`)
+  }
+})
+
 md.core.ruler.push('source_lines', (state) => {
   for (const token of state.tokens) {
     if (!token.map || token.type === 'inline' || token.nesting < 0) continue
