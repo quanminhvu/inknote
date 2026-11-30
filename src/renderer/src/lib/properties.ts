@@ -11,7 +11,8 @@ import yaml from 'js-yaml'
 //   people: [An, Bình]
 //   ---
 
-export const FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n?---[ \t]*(?:\r?\n|$)/
+// Dấu --- đóng phải nằm riêng một dòng
+export const FRONT_MATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/
 
 export type PropType = 'text' | 'number' | 'checkbox' | 'date' | 'datetime' | 'list'
 export type PropValue = string | number | boolean | string[] | null
@@ -21,10 +22,25 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/
 
 /** Khối front matter ở đầu nội dung: phần YAML, độ dài (ký tự) và số dòng */
+// Ghi chú mở đầu bằng đường kẻ ngang (---) rồi có thêm một --- ở dưới không phải là Properties:
+// chỉ tính khi phần giữa đọc được thành YAML dạng khoá: giá trị (hoặc rỗng).
+let cacheKey = ''
+let cacheVal: { yaml: string; length: number; lines: number } | null = null
 export function frontMatterOf(body: string): { yaml: string; length: number; lines: number } | null {
   const m = FRONT_MATTER.exec(body)
   if (!m) return null
-  return { yaml: m[1], length: m[0].length, lines: m[0].replace(/\r?\n$/, '').split('\n').length }
+  if (m[0] === cacheKey) return cacheVal
+  const yamlText = m[1] ?? ''
+  let ok = false
+  try {
+    const data = yaml.load(yamlText)
+    ok = data === null || data === undefined || (typeof data === 'object' && !Array.isArray(data) && !(data instanceof Date))
+  } catch {
+    ok = false
+  }
+  cacheKey = m[0]
+  cacheVal = ok ? { yaml: yamlText, length: m[0].length, lines: m[0].replace(/\r?\n$/, '').split('\n').length } : null
+  return cacheVal
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0')

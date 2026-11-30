@@ -74,11 +74,17 @@ export async function syncMirrorNow(): Promise<void> {
       return
     }
     lastError = ''
+    // Nhiều file biến mất cùng lúc (iCloud dọn bớt file, git checkout, ổ đĩa chưa gắn…): không đưa
+    // các ghi chú đó vào Trash; lượt sau sẽ ghi lại file từ app.
+    const gone = res.events.filter((e) => e.kind === 'deleted').length
+    const massDelete = gone > 5
+    if (massDelete) s.showNotice(`${gone} files are missing from the sync folder. Their notes were kept and the files will be written again.`, 'error')
     for (const ev of res.events) {
       const st = useStore.getState()
       if (ev.kind === 'changed') {
         if (st.notes[ev.id] && st.notes[ev.id].body !== ev.content) st.updateNote(ev.id, { body: ev.content })
       } else if (ev.kind === 'deleted') {
+        if (massDelete) continue
         if (st.notes[ev.id] && !st.notes[ev.id].trashed) st.trashNote(ev.id)
       } else {
         // File mới: ghi chú mới, tiêu đề = tên file, notebook = thư mục
