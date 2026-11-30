@@ -143,7 +143,9 @@ export function Preview({ source, onToggleTask, findable, selfId }: Props): Reac
         void openAttachment(fileId)
         return
       }
-      if (/^(https?:|mailto:)/i.test(href)) window.open(href)
+      // ⌥-click: mở trang trong Web viewer (khung bên phải), không thì trình duyệt
+      if (event.altKey && /^https?:/i.test(href)) window.dispatchEvent(new CustomEvent('inknote-open-web', { detail: href }))
+      else if (/^(https?:|mailto:)/i.test(href)) window.open(href)
       else if (href.startsWith('#')) {
         event.currentTarget.querySelector(`[id="${CSS.escape(href.slice(1))}"]`)?.scrollIntoView({ block: 'start' })
       }

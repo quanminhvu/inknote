@@ -1,3 +1,4 @@
+import { openWebViewer } from './SidePane'
 import { linkToBlockAt } from '@/lib/blocks'
 import { noteLinkUrl } from '@/lib/noteLinks'
 import { baseTemplate } from '@/lib/bases'
@@ -275,6 +276,7 @@ function commandItems(): Item[] {
       ...(s.selectedNoteId ? [cmd('close-other-tabs', 'Close Other Tabs', () => closeOtherTabs(s.selectedNoteId!), undefined, 'tabs')] : [])
     ] : []),
     ...(noteWindowId ? [] : [cmd('graph', 'Open Graph View', () => openGraph(), `${mod()}${shift()}G`, 'links network map connections')]),
+    ...(noteWindowId ? [] : [cmd('web-viewer', 'Open Web Page…', () => openWebViewer(''), undefined, 'browser web viewer url website internet side')]),
     ...(noteWindowId ? [] : [cmd('random-note', 'Open Random Note', () => openRandomNote(), undefined, 'surprise shuffle any rediscover')]),
     ...(!noteWindowId && s.query.trim() ? [cmd('bookmark-search', `Bookmark This Search: ${s.query.trim()}`, () => addBookmark('search', s.query.trim(), s.query.trim()), undefined, 'saved search favorite')] : []),
     cmd('outline', 'Toggle Outline', () => toggleOutline(), `${mod()}${shift()}O`, 'table of contents headings toc'),

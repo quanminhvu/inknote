@@ -5,6 +5,7 @@ import { cx, isMac } from '@/lib/util'
 import { toggleTask } from '@/lib/markdown'
 import { MarkdownEditor } from './MarkdownEditor'
 import { Preview } from './Preview'
+import { WebViewer } from './WebViewer'
 
 // Hai ghi chú cạnh nhau: khung bên phải hiện một ghi chú khác (đọc hoặc sửa).
 // Mở bằng chuột phải → Open to the Side, hoặc ⌥-click một ghi chú trong danh sách.
@@ -13,6 +14,8 @@ const KEY = 'inknote:side-pane'
 
 interface SideState {
   noteId: string | null
+  /** Web viewer: trang web đang mở ở khung bên phải (thay cho ghi chú) */
+  url: string | null
   mode: 'read' | 'edit'
   /** Độ rộng khung chính (%) */
   size: number
@@ -21,9 +24,9 @@ interface SideState {
 function read(): SideState {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<SideState>
-    return { noteId: typeof s.noteId === 'string' ? s.noteId : null, mode: s.mode === 'edit' ? 'edit' : 'read', size: typeof s.size === 'number' ? s.size : 50 }
+    return { noteId: typeof s.noteId === 'string' ? s.noteId : null, url: typeof s.url === 'string' && /^https?:\/\//.test(s.url) ? s.url : null, mode: s.mode === 'edit' ? 'edit' : 'read', size: typeof s.size === 'number' ? s.size : 50 }
   } catch {
-    return { noteId: null, mode: 'read', size: 50 }
+    return { noteId: null, url: null, mode: 'read', size: 50 }
   }
 }
 
@@ -42,9 +45,16 @@ export function openToSide(noteId: string): void {
     s.showNotice('This note is already open. Pick another note to open beside it.')
     return
   }
-  useSidePane.setState({ noteId })
+  useSidePane.setState({ noteId, url: null })
 }
-export const closeSidePane = (): void => useSidePane.setState({ noteId: null })
+
+/** Mở trang web ở khung bên phải ('' = khung trống, gõ địa chỉ vào) */
+export function openWebViewer(url: string): void {
+  useSidePane.setState({ url: url || 'about:blank', noteId: null })
+}
+window.addEventListener('inknote-open-web', (e) => openWebViewer((e as CustomEvent<string>).detail))
+
+export const closeSidePane = (): void => useSidePane.setState({ noteId: null, url: null })
 
 /** Đổi chỗ: ghi chú bên phải thành ghi chú chính và ngược lại */
 function swap(): void {
@@ -56,9 +66,10 @@ function swap(): void {
 }
 
 export function SidePane(): React.JSX.Element | null {
-  const { noteId, mode } = useSidePane()
+  const { noteId, mode, url } = useSidePane()
   const note = useStore((s) => (noteId ? s.notes[noteId] : undefined))
   const updateNote = useStore((s) => s.updateNote)
+  if (url) return <WebViewer key="web" initial={url} />
   if (!noteId || !note) return null
   const sealed = !!note.locked && !note.body
   const readOnly = note.trashed

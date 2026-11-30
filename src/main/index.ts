@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeImage, screen, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeImage, screen, session, shell } from 'electron'
 import { isAbsolute, join, resolve } from 'node:path'
 import { registerIpc, settingsView } from './ipc'
 import { registerUtilities } from './utilities'
@@ -79,8 +79,35 @@ function createWindow(noteId?: string, quick?: { bookId?: string }, hidden = fal
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      spellcheck: true
+      spellcheck: true,
+      // Web viewer (khung bên phải) dùng <webview>; khoá chặt ở will-attach-webview bên dưới
+      webviewTag: true
     }
+  })
+
+  // Web viewer: trang web chạy tách biệt hoàn toàn (không preload, không Node, sandbox),
+  // chỉ mở http(s); cửa sổ bật lên mở luôn trong viewer.
+  lockWebSession()
+  win.webContents.on('will-attach-webview', (event, prefs, params) => {
+    delete (prefs as { preload?: string }).preload
+    prefs.nodeIntegration = false
+    prefs.nodeIntegrationInSubFrames = false
+    prefs.contextIsolation = true
+    prefs.sandbox = true
+    prefs.webSecurity = true
+    prefs.allowRunningInsecureContent = false
+    // Session riêng: cookie, bộ nhớ đệm của trang web không lẫn với app
+    params.partition = WEB_PARTITION
+    if (!/^https?:\/\//.test(params.src ?? '')) event.preventDefault()
+  })
+  win.webContents.on('did-attach-webview', (_event, contents) => {
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//.test(url)) void contents.loadURL(url)
+      return { action: 'deny' }
+    })
+    contents.on('will-navigate', (event, url) => {
+      if (!/^https?:\/\//.test(url)) event.preventDefault()
+    })
   })
 
   win.once('ready-to-show', () => {
@@ -187,3 +214,14 @@ app.on('will-quit', stopMcp)
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+
+const WEB_PARTITION = 'persist:inknote-web'
+let webSessionLocked = false
+/** Session của Web viewer: không cho trang web xin quyền (camera, micro, vị trí, thông báo…) */
+function lockWebSession(): void {
+  if (webSessionLocked) return
+  webSessionLocked = true
+  const web = session.fromPartition(WEB_PARTITION)
+  web.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+  web.setPermissionCheckHandler(() => false)
+}
