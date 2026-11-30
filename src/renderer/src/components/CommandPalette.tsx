@@ -1,3 +1,4 @@
+import { newUniqueNote } from '@/lib/uniqueNote'
 import { isRecording, toggleRecording } from './AudioRecorder'
 import { deleteWorkspace, openWorkspace, saveWorkspace, useWorkspaces } from '@/lib/workspaces'
 import { setHotkeyRunner } from '@/lib/hotkeys'
@@ -278,6 +279,7 @@ function commandItems(): Item[] {
   })
   const items: Item[] = [
     cmd('new-note', 'New Note', () => s.createNote(), `${mod()}N`, 'create add'),
+    cmd('new-unique', 'New Unique Note', () => newUniqueNote(), undefined, 'zettelkasten zettel timestamp id permanent atomic'),
     cmd('new-canvas', 'New Canvas', () => {
       const id = s.createNote()
       useStore.getState().updateNote(id, { title: 'Untitled Canvas', body: NEW_CANVAS })
