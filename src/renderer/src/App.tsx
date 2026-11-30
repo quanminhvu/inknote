@@ -45,6 +45,7 @@ import { isTeleprompterOpen, Teleprompter } from './components/Teleprompter'
 import { isTagCleanupOpen, TagCleanup } from './components/TagCleanup'
 import { AllProperties, isAllPropertiesOpen } from './components/AllProperties'
 import { isTemplateQuestionsOpen, TemplateQuestions } from './components/TemplateQuestions'
+import { HoverEditor } from './components/HoverEditor'
 import { DuePicker, isDuePickerOpen } from './components/DuePicker'
 import { FileViewer, isFileViewerOpen } from './components/FileViewer'
 import './lib/noteLock'
@@ -452,6 +453,7 @@ export function App(): React.JSX.Element {
       <TagCleanup />
       <AllProperties />
       <TemplateQuestions />
+      <HoverEditor />
       <DuePicker />
       <FileViewer />
       <CommandPalette />

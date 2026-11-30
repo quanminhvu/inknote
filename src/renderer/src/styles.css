@@ -9588,3 +9588,72 @@ button.prop-key:hover:not(:disabled) {
   line-height: 1.5;
   color: var(--ink-3);
 }
+
+/* Hover editor: sửa ghi chú được link tới trong khung nổi */
+.hover-editor {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.hover-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  user-select: none;
+}
+.hover-editor-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+}
+.hover-editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hover-editor-body .editor-host {
+  flex: 1;
+  min-height: 0;
+}
+.hover-editor-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+}
+.note-card-head {
+  position: relative;
+}
+.note-card-edit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  background: var(--surface);
+}
+.note-card-edit:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}

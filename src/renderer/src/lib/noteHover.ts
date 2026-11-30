@@ -32,7 +32,8 @@ export function noteCard(noteId: string): HTMLElement {
   let body = stripFrontMatter(note.body).trim()
   const cut = body.length > EXCERPT_CHARS
   if (cut) body = body.slice(0, EXCERPT_CHARS).replace(/\n[^\n]*$/, '')
-  card.innerHTML = `<div class="note-card-head"><div class="note-card-title">${escapeHtml(note.title || 'Untitled')}</div><div class="note-card-meta">${escapeHtml(meta)}</div></div>${
+  const canEdit = !note.trashed && !(note.locked && !note.body)
+  card.innerHTML = `<div class="note-card-head"><div class="note-card-title">${escapeHtml(note.title || 'Untitled')}</div><div class="note-card-meta">${escapeHtml(meta)}</div>${canEdit ? '<button class="note-card-edit" title="Edit in a floating window">Edit</button>' : ''}</div>${
     body ? `<div class="note-card-body markdown-body">${resolveFileUrls(renderMarkdown(body))}</div>` : '<div class="note-card-empty">Empty note</div>'
   }`
   card.title = 'Click to open'
@@ -42,6 +43,11 @@ export function noteCard(noteId: string): HTMLElement {
     e.preventDefault()
     e.stopPropagation()
     hideCard(true)
+    // Nút Edit: sửa ngay trong khung nổi (Hover editor), không rời ghi chú đang viết
+    if ((e.target as HTMLElement).closest('.note-card-edit')) {
+      window.dispatchEvent(new CustomEvent('inknote-hover-edit', { detail: { noteId, x: e.clientX, y: e.clientY } }))
+      return
+    }
     followNoteLink(noteLinkUrl(noteId))
   })
   return card

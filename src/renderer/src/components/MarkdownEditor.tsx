@@ -397,7 +397,7 @@ export function MarkdownEditor({ value, readOnly = false, onChange, docId, live 
     viewRef.current = view
     // Editor đang dùng (cho lệnh trong command palette…): editor được focus gần nhất.
     // Editor ở khung ghi chú thứ hai chỉ thành "đang dùng" khi được focus.
-    if (!hostRef.current?.closest('.side-pane')) setActiveEditor(view)
+    if (!hostRef.current?.closest('.side-pane, .hover-editor')) setActiveEditor(view)
     view.contentDOM.addEventListener('focus', () => setActiveEditor(view))
     // Quay lại ghi chú đã xem trong phiên này: về đúng con trỏ và chỗ đang đọc
     const spot = docId ? editorSpot(docId) : undefined
