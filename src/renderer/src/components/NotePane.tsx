@@ -10,6 +10,7 @@ import { ArrowDownAZ, ArrowLeft, ArrowRight, Binary, Braces, CaseSensitive, Cloc
 import { toggleOutline, useOutline } from '@/lib/outline'
 import { HeadingRail, Outline } from './Outline'
 import { PropertiesPanel } from './PropertiesPanel'
+import { SplitDropZone } from './SidePane'
 import { CanvasBoard } from './CanvasBoard'
 import { isCanvas } from '@/lib/canvas'
 import { NoteTabs } from './NoteTabs'
@@ -390,6 +391,7 @@ export function NotePane(): React.JSX.Element {
       {!readOnly && !note.locked && <Backlinks key={note._id} noteId={note._id} />}
       </>
       )}
+      {!noteWindowId && <SplitDropZone />}
       <StatusBar body={note.body} updatedAt={note.updatedAt} showCursor={mode !== 'preview' && !sealed} />
     </main>
   )

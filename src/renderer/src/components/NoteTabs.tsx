@@ -7,7 +7,7 @@ import { cx, isMac } from '@/lib/util'
 import { openInNewWindow } from '@/lib/windowMode'
 import { mi, openMenu } from './ContextMenu'
 
-const TAB_MIME = 'application/x-inknote-tab'
+export const TAB_MIME = 'application/x-inknote-tab'
 
 /** Hàng tab phía trên khung ghi chú */
 export function NoteTabs(): React.JSX.Element | null {

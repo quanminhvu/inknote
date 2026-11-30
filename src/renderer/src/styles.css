@@ -9391,3 +9391,38 @@ button.prop-key:hover:not(:disabled) {
 .bookmark-group .side-icon {
   color: var(--ink-3);
 }
+
+/* Kéo tab / ghi chú sang mép phải để mở cạnh bên */
+.notepane {
+  position: relative;
+}
+.split-drop {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  border-left: 2px dashed transparent;
+}
+.split-drop span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.split-drop.over {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-left-color: var(--accent);
+}
+.split-drop.over span {
+  color: var(--accent);
+  border-color: var(--accent);
+}

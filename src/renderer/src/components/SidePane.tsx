@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { ArrowLeftRight, BookOpen, PencilLine, X } from 'lucide-react'
+import { TAB_MIME } from './NoteTabs'
+import { NOTE_MIME } from './Sidebar'
+import { ArrowLeftRight, BookOpen, Columns2, PencilLine, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { cx, isMac } from '@/lib/util'
 import { toggleTask } from '@/lib/markdown'
@@ -112,3 +115,53 @@ export function SidePane(): React.JSX.Element | null {
 }
 
 export const sideClickHint = isMac() ? '⌥-click' : 'Alt-click'
+
+/**
+ * Kéo một tab (hoặc một ghi chú trong danh sách) sang mép phải khung ghi chú để mở cạnh bên.
+ * Vùng thả chỉ hiện khi đang kéo.
+ */
+export function SplitDropZone(): React.JSX.Element | null {
+  const [dragging, setDragging] = useState(false)
+  const [over, setOver] = useState(false)
+  useEffect(() => {
+    const accepts = (e: DragEvent): boolean => !!e.dataTransfer && (e.dataTransfer.types.includes(TAB_MIME) || e.dataTransfer.types.includes(NOTE_MIME))
+    const start = (e: DragEvent): void => {
+      if (accepts(e)) setDragging(true)
+    }
+    const stop = (): void => {
+      setDragging(false)
+      setOver(false)
+    }
+    window.addEventListener('dragenter', start)
+    window.addEventListener('dragend', stop)
+    window.addEventListener('drop', stop)
+    return () => {
+      window.removeEventListener('dragenter', start)
+      window.removeEventListener('dragend', stop)
+      window.removeEventListener('drop', stop)
+    }
+  }, [])
+  if (!dragging) return null
+  return (
+    <div
+      className={cx('split-drop', over && 'over')}
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        const id = e.dataTransfer.getData(TAB_MIME) || e.dataTransfer.getData(NOTE_MIME)
+        setDragging(false)
+        setOver(false)
+        if (id && useStore.getState().notes[id]) openToSide(id)
+      }}
+    >
+      <span>
+        <Columns2 size={16} /> Open to the side
+      </span>
+    </div>
+  )
+}
